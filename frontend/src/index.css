@@ -1,0 +1,703 @@
+@import "@fontsource-variable/geist";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Ultra-Realistic Light Purplish Tactile Soft-UI Design Tokens ─ */
+:root {
+  /* Crisp light lavender backdrop vs light purplish components */
+  --neo-bg:           #f3f0f9;
+  --neo-surface:      #f9f6fd; /* Slightly light purplish / lavender porcelain */
+  --neo-surface-warm: #f4eefa; /* Slightly richer soft lilac layer */
+  --neo-surface-card: #f8f4fc; /* Card body */
+
+  /* Multi-layer realistic purplish ambient shadows */
+  --neo-shadow-d:     rgba(155, 140, 190, 0.32);
+  --neo-shadow-l:     rgba(255, 255, 255, 0.98);
+  --neo-shadow-warm:  rgba(130, 115, 175, 0.16);
+
+  /* Inset well colors in soft lavender tone */
+  --neo-inset-bg:     #ece5f6;
+  --neo-inset-deep:   #e6ddf2;
+  --neo-inset-border: rgba(185, 170, 220, 0.45);
+
+  /* Typography high-contrast tokens */
+  --neo-text-main:    #181c2e;
+  --neo-text-body:    #2e334a;
+  --neo-text-muted:   #626983;
+  --neo-text-faint:   #8e95ac;
+
+  /* Brand accents */
+  --neo-accent:       #6366f1;
+  --neo-accent-glow:  rgba(99, 102, 241, 0.32);
+  --neo-purple:       #7c3aed;
+  --neo-danger:       #dc2626;
+  --neo-warning:      #d97706;
+  --neo-success:      #059669;
+
+  /* Appealing modern organic rounded curves */
+  --neo-radius:       20px;
+  --neo-radius-sm:    14px;
+  --neo-radius-xs:    9px;
+  --border:           rgba(185, 170, 220, 0.45);
+}
+
+/* ─── Ultra-Realistic Dark Command Center Design Tokens (Unlayered) ─── */
+:root.dark, html.dark, .dark {
+  --neo-bg:           #090d16;
+  --neo-surface:      #111827;
+  --neo-surface-warm: #182234;
+  --neo-surface-card: #131c2e;
+
+  --neo-shadow-d:     rgba(0, 0, 0, 0.65);
+  --neo-shadow-l:     rgba(255, 255, 255, 0.04);
+  --neo-shadow-warm:  rgba(0, 0, 0, 0.5);
+
+  --neo-inset-bg:     #0c1322;
+  --neo-inset-deep:   #080e18;
+  --neo-inset-border: rgba(51, 65, 85, 0.7);
+
+  --neo-text-main:    #f8fafc;
+  --neo-text-body:    #cbd5e1;
+  --neo-text-muted:   #94a3b8;
+  --neo-text-faint:   #64748b;
+
+  --border:           rgba(51, 65, 85, 0.7);
+  --background:       #090d16;
+  --foreground:       #f8fafc;
+  --card:             #131c2e;
+  --card-foreground:  #f8fafc;
+}
+
+/* ─── Base Styles ────────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--neo-bg);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--neo-text-main);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* ── Tactile Cursor Highlighting (Theme-Matched) ── */
+  ::selection {
+    background: rgba(99, 102, 241, 0.28);
+    color: #1e1b4b;
+  }
+  ::-moz-selection {
+    background: rgba(99, 102, 241, 0.28);
+    color: #1e1b4b;
+  }
+
+  html.dark ::selection,
+  .dark ::selection {
+    background: rgba(99, 102, 241, 0.45);
+    color: #ffffff;
+  }
+  html.dark ::-moz-selection,
+  .dark ::-moz-selection {
+    background: rgba(99, 102, 241, 0.45);
+    color: #ffffff;
+  }
+
+  /* Keep clickable UI interactive controls clean without accidental text dragging */
+  button, [role="button"], input[type="checkbox"], input[type="radio"], .neo-dot, .select-none {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Ensure text in content areas is always comfortably selectable */
+  p, span, h1, h2, h3, h4, h5, h6, table, tr, td, th, pre, code, blockquote, label, .selectable-text {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 800;
+    color: var(--neo-text-main);
+    letter-spacing: -0.015em;
+  }
+
+  code, pre, kbd, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .theme {
+    --font-heading:           var(--font-sans);
+    --font-sans:           'Geist Variable', sans-serif;
+  }
+  :root {
+    --background:           oklch(1 0 0);
+    --foreground:           oklch(0.145 0 0);
+    --card:           oklch(1 0 0);
+    --card-foreground:           oklch(0.145 0 0);
+    --popover:           oklch(1 0 0);
+    --popover-foreground:           oklch(0.145 0 0);
+    --primary:           oklch(0.205 0 0);
+    --primary-foreground:           oklch(0.985 0 0);
+    --secondary:           oklch(0.97 0 0);
+    --secondary-foreground:           oklch(0.205 0 0);
+    --muted:           oklch(0.97 0 0);
+    --muted-foreground:           oklch(0.556 0 0);
+    --accent:           oklch(0.97 0 0);
+    --accent-foreground:           oklch(0.205 0 0);
+    --destructive:           oklch(0.577 0.245 27.325);
+    --border:           oklch(0.922 0 0);
+    --input:           oklch(0.922 0 0);
+    --ring:           oklch(0.708 0 0);
+    --chart-1:           oklch(0.87 0 0);
+    --chart-2:           oklch(0.556 0 0);
+    --chart-3:           oklch(0.439 0 0);
+    --chart-4:           oklch(0.371 0 0);
+    --chart-5:           oklch(0.269 0 0);
+    --radius:           0.625rem;
+    --sidebar:           oklch(0.985 0 0);
+    --sidebar-foreground:           oklch(0.145 0 0);
+    --sidebar-primary:           oklch(0.205 0 0);
+    --sidebar-primary-foreground:           oklch(0.985 0 0);
+    --sidebar-accent:           oklch(0.97 0 0);
+    --sidebar-accent-foreground:           oklch(0.205 0 0);
+    --sidebar-border:           oklch(0.922 0 0);
+    --sidebar-ring:           oklch(0.708 0 0);
+  }
+  .dark {
+    /* ── Dark Mode Command Center Tactile Design Tokens ── */
+    --neo-bg:           #0b0f19;
+    --neo-surface:      #121b2d;
+    --neo-surface-warm: #162238;
+    --neo-surface-card: #131c2e;
+
+    --neo-shadow-d:     rgba(0, 0, 0, 0.55);
+    --neo-shadow-l:     rgba(255, 255, 255, 0.04);
+    --neo-shadow-warm:  rgba(0, 0, 0, 0.4);
+
+    --neo-inset-bg:     #0c1322;
+    --neo-inset-deep:   #080e18;
+    --neo-inset-border: rgba(51, 65, 85, 0.65);
+
+    --neo-text-main:    #f8fafc;
+    --neo-text-body:    #cbd5e1;
+    --neo-text-muted:   #94a3b8;
+    --neo-text-faint:   #64748b;
+
+    --background:           oklch(0.145 0 0);
+    --foreground:           oklch(0.985 0 0);
+    --card:           oklch(0.205 0 0);
+    --card-foreground:           oklch(0.985 0 0);
+    --popover:           oklch(0.205 0 0);
+    --popover-foreground:           oklch(0.985 0 0);
+    --primary:           oklch(0.922 0 0);
+    --primary-foreground:           oklch(0.205 0 0);
+    --secondary:           oklch(0.269 0 0);
+    --secondary-foreground:           oklch(0.985 0 0);
+    --muted:           oklch(0.269 0 0);
+    --muted-foreground:           oklch(0.708 0 0);
+    --accent:           oklch(0.269 0 0);
+    --accent-foreground:           oklch(0.985 0 0);
+    --destructive:           oklch(0.704 0.191 22.216);
+    --border:           rgba(51, 65, 85, 0.65);
+    --input:           rgba(51, 65, 85, 0.8);
+    --ring:           oklch(0.556 0 0);
+    --chart-1:           oklch(0.87 0 0);
+    --chart-2:           oklch(0.556 0 0);
+    --chart-3:           oklch(0.439 0 0);
+    --chart-4:           oklch(0.371 0 0);
+    --chart-5:           oklch(0.269 0 0);
+    --sidebar:           oklch(0.205 0 0);
+    --sidebar-foreground:           oklch(0.985 0 0);
+    --sidebar-primary:           oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground:           oklch(0.985 0 0);
+    --sidebar-accent:           oklch(0.269 0 0);
+    --sidebar-accent-foreground:           oklch(0.985 0 0);
+    --sidebar-border:           rgba(51, 65, 85, 0.65);
+    --sidebar-ring:           oklch(0.556 0 0);
+  }
+  * {
+    border-color: var(--border, rgba(185, 170, 220, 0.45));
+  }
+}
+
+/* ─── Dark Mode Component Overrides ────────────────────────── */
+html.dark, html.dark body, html.dark #root, :root.dark, .dark {
+  background-color: var(--neo-bg) !important;
+  color: var(--neo-text-main) !important;
+}
+
+html.dark .neo-card, .dark .neo-card {
+  background: var(--neo-surface-card) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 1px rgba(255, 255, 255, 0.1) !important;
+}
+
+html.dark .neo-card-sm, .dark .neo-card-sm {
+  background: var(--neo-surface-warm) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.dark .neo-card-xs, .dark .neo-card-xs {
+  background: var(--neo-surface) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.dark .neo-inset, .dark .neo-inset {
+  background: var(--neo-inset-bg) !important;
+  border: 1px solid var(--neo-inset-border) !important;
+  box-shadow: inset 2px 2.5px 6px rgba(0, 0, 0, 0.75) !important;
+}
+
+html.dark .neo-inset:focus-within,
+html.dark .neo-inset:focus,
+.dark .neo-inset:focus-within,
+.dark .neo-inset:focus {
+  border-color: rgba(99, 102, 241, 0.75) !important;
+  box-shadow: inset 2px 2.5px 5px rgba(0, 0, 0, 0.75), 0 0 0 3px rgba(99, 102, 241, 0.25) !important;
+}
+
+html.dark .neo-inset-deep, .dark .neo-inset-deep {
+  background: var(--neo-inset-deep) !important;
+  border: 1px solid rgba(51, 65, 85, 0.8) !important;
+  box-shadow: inset 3px 3.5px 8px rgba(0, 0, 0, 0.85) !important;
+}
+
+html.dark .neo-btn, .dark .neo-btn {
+  background: linear-gradient(145deg, #182236, #111827) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: var(--neo-text-main) !important;
+  box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.5) !important;
+}
+html.dark .neo-btn:hover, .dark .neo-btn:hover {
+  background: linear-gradient(145deg, #1f2d47, #152033) !important;
+  border-color: rgba(99, 102, 241, 0.4) !important;
+  color: #818cf8 !important;
+  box-shadow: 3px 5px 12px rgba(0, 0, 0, 0.6) !important;
+}
+html.dark .neo-btn:active, .dark .neo-btn:active {
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.6) !important;
+}
+
+html.dark .neo-badge, .dark .neo-badge {
+  background: rgba(30, 41, 59, 0.7) !important;
+  border: 1px solid rgba(51, 65, 85, 0.6) !important;
+}
+
+/* Universal Dark Mode Input & Textarea Surfaces */
+html.dark input[type="text"],
+html.dark input[type="email"],
+html.dark input[type="password"],
+html.dark textarea,
+.dark input[type="text"],
+.dark input[type="email"],
+.dark input[type="password"],
+.dark textarea {
+  background-color: var(--neo-inset-bg, #0c1322) !important;
+  color: var(--neo-text-main, #f8fafc) !important;
+  border-color: var(--border, rgba(51, 65, 85, 0.7)) !important;
+}
+
+html.dark input::placeholder,
+.dark input::placeholder,
+html.dark textarea::placeholder,
+.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Dynamic text adaptations for dark mode */
+/* Dynamic text adaptations for dark mode (both hex & browser-computed rgb formats) */
+html.dark [style*="color: #181c2e"],
+html.dark [style*="color:#181c2e"],
+html.dark [style*="color: rgb(24, 28, 46)"],
+html.dark [style*="color:rgb(24, 28, 46)"],
+html.dark [style*="color: rgb(24,28,46)"],
+.dark [style*="color: #181c2e"],
+.dark [style*="color:#181c2e"],
+.dark [style*="color: rgb(24, 28, 46)"],
+.dark [style*="color:rgb(24, 28, 46)"] {
+  color: var(--neo-text-main) !important;
+}
+
+html.dark [style*="color: #2e334a"],
+html.dark [style*="color:#2e334a"],
+html.dark [style*="color: rgb(46, 51, 74)"],
+html.dark [style*="color:rgb(46, 51, 74)"],
+.dark [style*="color: #2e334a"],
+.dark [style*="color:#2e334a"] {
+  color: var(--neo-text-body) !important;
+}
+
+html.dark [style*="color: #626983"],
+html.dark [style*="color:#626983"],
+html.dark [style*="color: rgb(98, 105, 131)"],
+html.dark [style*="color:rgb(98, 105, 131)"],
+.dark [style*="color: #626983"],
+.dark [style*="color:#626983"] {
+  color: var(--neo-text-muted) !important;
+}
+
+html.dark [style*="color: #8e95ac"],
+html.dark [style*="color:#8e95ac"],
+html.dark [style*="color: rgb(142, 149, 172)"],
+html.dark [style*="color:rgb(142, 149, 172)"],
+.dark [style*="color: #8e95ac"],
+.dark [style*="color:#8e95ac"] {
+  color: var(--neo-text-faint) !important;
+}
+
+/* Background overrides for legacy inline styles (both hex & browser-computed rgb formats) */
+html.dark [style*="background: #f9f6fd"],
+html.dark [style*="background:#f9f6fd"],
+html.dark [style*="background-color: #f9f6fd"],
+html.dark [style*="background: rgb(249, 246, 253)"],
+html.dark [style*="background-color: rgb(249, 246, 253)"] {
+  background: var(--neo-surface) !important;
+}
+
+html.dark [style*="background: #f3f0f9"],
+html.dark [style*="background:#f3f0f9"],
+html.dark [style*="background-color: #f3f0f9"],
+html.dark [style*="background: rgb(243, 240, 249)"],
+html.dark [style*="background-color: rgb(243, 240, 249)"] {
+  background: var(--neo-bg) !important;
+}
+
+html.dark [style*="background: #ece5f6"],
+html.dark [style*="background:#ece5f6"],
+html.dark [style*="background-color: #ece5f6"],
+html.dark [style*="background: rgb(236, 229, 246)"] {
+  background: var(--neo-inset-bg) !important;
+}
+
+html.dark [style*="background: #e6ddf2"],
+html.dark [style*="background:#e6ddf2"],
+html.dark [style*="background-color: #e6ddf2"] {
+  background: var(--neo-inset-deep) !important;
+}
+
+/* ─── Hyper-Realistic Tactile Soft-UI Components ─────────────── */
+
+/* Primary raised card with distinct light purplish tone, crisp white highlight border, and lavender shadow */
+.neo-card {
+  background: var(--neo-surface);
+  border-radius: var(--neo-radius);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    6px 8px 18px var(--neo-shadow-d),
+    -6px -6px 16px var(--neo-shadow-l),
+    0 1px 3px var(--neo-shadow-warm);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Medium raised container (for headers, sub-panels) */
+.neo-card-sm {
+  background: var(--neo-surface-warm);
+  border-radius: var(--neo-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    4px 5px 12px var(--neo-shadow-d),
+    -4px -4px 10px var(--neo-shadow-l);
+}
+
+/* Small tactile icon/badge container */
+.neo-card-xs {
+  background: var(--neo-surface);
+  border-radius: var(--neo-radius-xs);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    3px 4px 8px var(--neo-shadow-d),
+    -3px -3px 7px var(--neo-shadow-l);
+}
+
+/* Inset / Debossed well for inputs, previews, and secondary cards in soft lavender */
+.neo-inset {
+  background: var(--neo-inset-bg);
+  border-radius: var(--neo-radius-sm);
+  border: 1px solid var(--neo-inset-border);
+  box-shadow:
+    inset 2.5px 3px 6px rgba(145, 130, 180, 0.28),
+    inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.95);
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.neo-inset:focus-within,
+.neo-inset:focus {
+  border-color: rgba(99, 102, 241, 0.65);
+  box-shadow:
+    inset 2px 2.5px 5px rgba(99, 102, 241, 0.18),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.95),
+    0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+/* Deeper inset for textareas with lavender tint and maximum readability */
+.neo-inset-deep {
+  background: var(--neo-inset-deep);
+  border-radius: var(--neo-radius-sm);
+  border: 1px solid rgba(175, 160, 210, 0.55);
+  box-shadow:
+    inset 3px 4px 8px rgba(135, 120, 170, 0.32),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.98);
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.neo-inset-deep:focus {
+  border-color: rgba(99, 102, 241, 0.7);
+  box-shadow:
+    inset 2.5px 3px 6px rgba(99, 102, 241, 0.2),
+    inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.98),
+    0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+/* Tactile light purplish button with smooth physical elevation */
+.neo-btn {
+  background: linear-gradient(145deg, #ffffff, #ede6f7);
+  border-radius: var(--neo-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    3px 4px 9px var(--neo-shadow-d),
+    -3px -3px 8px var(--neo-shadow-l);
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  color: var(--neo-text-main);
+}
+.neo-btn:hover {
+  transform: translateY(-1.5px);
+  background: linear-gradient(145deg, #ffffff, #e4d8f5);
+  box-shadow:
+    4px 6px 13px var(--neo-shadow-d),
+    -4px -4px 12px var(--neo-shadow-l);
+  color: var(--neo-accent);
+}
+.neo-btn:active {
+  transform: translateY(0.5px);
+  box-shadow:
+    inset 2px 2.5px 5px rgba(145, 130, 180, 0.32),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.95);
+}
+
+/* Primary CTA Button (Sleek Indigo/Violet with soft ambient elevation) */
+.neo-btn-primary {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  border-radius: var(--neo-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    3px 4px 11px rgba(79, 70, 229, 0.36),
+    -2px -2px 8px rgba(255, 255, 255, 0.8),
+    0 3px 12px rgba(99, 102, 241, 0.28);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+.neo-btn-primary:hover {
+  transform: translateY(-1.5px);
+  background: linear-gradient(135deg, #7579f3 0%, #4338ca 100%);
+  box-shadow:
+    4px 6px 15px rgba(79, 70, 229, 0.44),
+    -2px -2px 8px rgba(255, 255, 255, 0.9),
+    0 6px 18px rgba(99, 102, 241, 0.35);
+}
+.neo-btn-primary:active {
+  transform: translateY(0.5px);
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.3),
+    0 2px 6px rgba(99, 102, 241, 0.3);
+}
+.neo-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Purple CTA Button */
+.neo-btn-purple {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  border-radius: var(--neo-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    3px 4px 11px rgba(109, 40, 217, 0.36),
+    -2px -2px 8px rgba(255, 255, 255, 0.8),
+    0 3px 12px rgba(124, 58, 237, 0.28);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  color: #ffffff;
+}
+.neo-btn-purple:hover {
+  transform: translateY(-1.5px);
+  background: linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%);
+  box-shadow:
+    4px 6px 15px rgba(109, 40, 217, 0.44),
+    0 6px 18px rgba(124, 58, 237, 0.35);
+}
+.neo-btn-purple:active {
+  transform: translateY(0.5px);
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.3);
+}
+.neo-btn-purple:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Badge capsule pill */
+.neo-badge {
+  background: var(--neo-surface-warm);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    2px 2px 5px var(--neo-shadow-d),
+    -2px -2px 5px var(--neo-shadow-l);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+}
+
+/* Status indicator dot */
+.neo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  display: inline-block;
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* Progress bar track with lavender inset depth */
+.neo-track {
+  background: #e4dcf0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 2px 2px 4px rgba(135, 120, 170, 0.35),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.95);
+  overflow: hidden;
+}
+
+/* ─── Thin Elegant Scrollbar ─────────────────────────────────── */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #c4b5dc transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: #c4b5dc;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a896c4;
+}
+
+/* Global scrollbar fallback */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #ebe4f5;
+}
+::-webkit-scrollbar-thumb {
+  background: #c4b5dc;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a896c4;
+}
+
+/* ─── Animations ─────────────────────────────────────────────── */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes softPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+  50%       { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fillBar {
+  from { width: 0; }
+}
+
+.animate-fade-in {
+  animation: fadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-soft-pulse {
+  animation: softPulse 2.5s infinite ease-in-out;
+}
+
+.animate-spin {
+  animation: spin 0.8s linear infinite;
+}
+
+.fill-bar {
+  animation: fillBar 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.8s infinite linear;
+}
+
+@keyframes hardwarePulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+}
+
+.animate-hardware-pulse {
+  animation: hardwarePulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

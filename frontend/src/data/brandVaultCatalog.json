@@ -1,0 +1,463 @@
+[
+  {
+    "brand_name": "PayPal",
+    "hash_hex": "8f0f0f0f0f0f0f0f",
+    "description": "PayPal global login portal, checkout wallet & account authentication interface",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "paypal.com",
+      "paypal.me",
+      "paypal-community.com"
+    ]
+  },
+  {
+    "brand_name": "Stripe",
+    "hash_hex": "123456789abcdef0",
+    "description": "Stripe payment processing modal, merchant dashboard & checkout flow",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "stripe.com",
+      "stripe.network"
+    ]
+  },
+  {
+    "brand_name": "Chase",
+    "hash_hex": "cc33cc33cc33cc33",
+    "description": "JPMorgan Chase Online Banking secure login, commercial banking & verification",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "chase.com",
+      "jpmorgan.com",
+      "jpmorganchase.com"
+    ]
+  },
+  {
+    "brand_name": "Wells Fargo",
+    "hash_hex": "55aa55aa55aa55aa",
+    "description": "Wells Fargo retail & commercial banking online sign-on portal",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "wellsfargo.com",
+      "wf.com"
+    ]
+  },
+  {
+    "brand_name": "Bank of America",
+    "hash_hex": "1c80317fa3b1799d",
+    "description": "Bank of America consumer online banking sign-in & authentication interface",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "bankofamerica.com",
+      "bofa.com"
+    ]
+  },
+  {
+    "brand_name": "Citibank",
+    "hash_hex": "bdd640fb06671ad1",
+    "description": "Citi Online Banking, credit card authentication & global portal",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "citi.com",
+      "citibank.com",
+      "citigroup.com"
+    ]
+  },
+  {
+    "brand_name": "American Express",
+    "hash_hex": "3eb13b9046685257",
+    "description": "American Express cardmember sign-in, rewards & corporate portal",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "americanexpress.com",
+      "amex.com",
+      "aexp.com"
+    ]
+  },
+  {
+    "brand_name": "Binance",
+    "hash_hex": "ff00ff00ff00ff00",
+    "description": "Binance cryptocurrency exchange authentication, passkey & 2FA security gateway",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "binance.com",
+      "binance.us",
+      "binance.me"
+    ]
+  },
+  {
+    "brand_name": "Coinbase",
+    "hash_hex": "33cc33cc33cc33cc",
+    "description": "Coinbase digital asset exchange, institutional prime & Web3 wallet login",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "coinbase.com",
+      "coinbase.pro"
+    ]
+  },
+  {
+    "brand_name": "Kraken",
+    "hash_hex": "23b8c1e9392456de",
+    "description": "Kraken digital asset exchange authentication & trading terminal interface",
+    "threshold": 12,
+    "category": "Financial & Banking",
+    "official_domains": [
+      "kraken.com"
+    ]
+  },
+  {
+    "brand_name": "Microsoft",
+    "hash_hex": "a5a5a5a55a5a5a5a",
+    "description": "Microsoft 365, Outlook, Azure, and corporate SSO authentication portal",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "microsoft.com",
+      "office.com",
+      "live.com",
+      "outlook.com",
+      "azure.com",
+      "office365.com",
+      "msn.com",
+      "windows.com",
+      "bing.com",
+      "microsoftonline.com",
+      "sharepoint.com",
+      "onedrive.com",
+      "teams.microsoft.com",
+      "xbox.com"
+    ]
+  },
+  {
+    "brand_name": "Google",
+    "hash_hex": "0f0f0f0ffff00000",
+    "description": "Google Identity Services, Gmail, Google Workspace & Cloud SSO authentication",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "google.com",
+      "youtube.com",
+      "youtu.be",
+      "gmail.com",
+      "gstatic.com",
+      "blogger.com",
+      "android.com",
+      "chromium.org",
+      "googledrive.com",
+      "googleusercontent.com"
+    ]
+  },
+  {
+    "brand_name": "Apple",
+    "hash_hex": "aaaa5555aaaa5555",
+    "description": "Apple ID sign-in, iCloud ecosystem & Apple Developer account portal",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "apple.com",
+      "icloud.com",
+      "appleid.apple.com",
+      "itunes.com",
+      "me.com"
+    ]
+  },
+  {
+    "brand_name": "GitHub",
+    "hash_hex": "3c3c3c3c3c3c3c3c",
+    "description": "GitHub developer platform authentication, 2FA prompt & repository portal",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "github.com",
+      "github.io",
+      "githubusercontent.com",
+      "github.blog"
+    ]
+  },
+  {
+    "brand_name": "GitLab",
+    "hash_hex": "c241330b01a9e71f",
+    "description": "GitLab DevOps platform sign-in, CI/CD pipeline portal & user dashboard",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "gitlab.com",
+      "gitlab.io"
+    ]
+  },
+  {
+    "brand_name": "Adobe",
+    "hash_hex": "0822e8f36c031199",
+    "description": "Adobe Creative Cloud, Document Cloud & Acrobat Sign identity login",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "adobe.com",
+      "behance.net"
+    ]
+  },
+  {
+    "brand_name": "Dropbox",
+    "hash_hex": "17fc695a07a0ca6e",
+    "description": "Dropbox cloud storage sign-in, DocSend & file transfer portal",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "dropbox.com",
+      "dropboxstatic.com"
+    ]
+  },
+  {
+    "brand_name": "Salesforce",
+    "hash_hex": "3b8faa1837f8a88b",
+    "description": "Salesforce CRM Lightning portal, Trailhead & corporate cloud sign-in",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "salesforce.com",
+      "force.com"
+    ]
+  },
+  {
+    "brand_name": "Zoom",
+    "hash_hex": "9a1de644815ef6d1",
+    "description": "Zoom Video Communications authentication, meeting join & enterprise admin portal",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "zoom.us",
+      "zoomgov.com"
+    ]
+  },
+  {
+    "brand_name": "Slack",
+    "hash_hex": "8fadc1a606cb0fb3",
+    "description": "Slack team workspace sign-in, enterprise grid authentication & connect gateway",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "slack.com",
+      "slack-edge.com"
+    ]
+  },
+  {
+    "brand_name": "Wikipedia",
+    "hash_hex": "6b65a6a48b8148f6",
+    "description": "Wikimedia Foundation global authentication & Wikipedia editor login",
+    "threshold": 12,
+    "category": "Technology & Cloud",
+    "official_domains": [
+      "wikipedia.org",
+      "wikimedia.org",
+      "wiktionary.org"
+    ]
+  },
+  {
+    "brand_name": "Amazon",
+    "hash_hex": "00ff00ff00ff00ff",
+    "description": "Amazon worldwide retail marketplace, Prime Video, AWS Console & login",
+    "threshold": 12,
+    "category": "E-Commerce & Retail",
+    "official_domains": [
+      "amazon.com",
+      "amazon.in",
+      "amazon.co.uk",
+      "amazon.de",
+      "amazon.fr",
+      "amazon.ca",
+      "amazon.es",
+      "amazon.it",
+      "amazon.co.jp",
+      "aws.amazon.com",
+      "primevideo.com",
+      "media-amazon.com",
+      "amazon.jobs"
+    ]
+  },
+  {
+    "brand_name": "Shopify",
+    "hash_hex": "1a3d1fa7bc8960a9",
+    "description": "Shopify merchant admin sign-in, Shop Pay modal & e-commerce checkout",
+    "threshold": 12,
+    "category": "E-Commerce & Retail",
+    "official_domains": [
+      "shopify.com",
+      "myshopify.com"
+    ]
+  },
+  {
+    "brand_name": "eBay",
+    "hash_hex": "bd9c66b3ad3c2d6d",
+    "description": "eBay worldwide auction & marketplace login, buyer protection & seller hub",
+    "threshold": 12,
+    "category": "E-Commerce & Retail",
+    "official_domains": [
+      "ebay.com",
+      "ebay.co.uk",
+      "ebay.de",
+      "ebay.in",
+      "ebaystatic.com"
+    ]
+  },
+  {
+    "brand_name": "YouTube",
+    "hash_hex": "ff0033ccff0033cc",
+    "description": "YouTube video streaming platform, studio creator portal & channel interface",
+    "threshold": 12,
+    "category": "Streaming & Media",
+    "official_domains": [
+      "youtube.com",
+      "youtu.be"
+    ]
+  },
+  {
+    "brand_name": "Netflix",
+    "hash_hex": "f00ff00ff00ff00f",
+    "description": "Netflix streaming sign-in, profile management & account billing interface",
+    "threshold": 12,
+    "category": "Streaming & Media",
+    "official_domains": [
+      "netflix.com",
+      "nflxext.com",
+      "nflximg.net",
+      "nflxvideo.net"
+    ]
+  },
+  {
+    "brand_name": "Spotify",
+    "hash_hex": "de8a774bcf36d58b",
+    "description": "Spotify music streaming authentication, web player & account portal",
+    "threshold": 12,
+    "category": "Streaming & Media",
+    "official_domains": [
+      "spotify.com",
+      "scdn.co"
+    ]
+  },
+  {
+    "brand_name": "Yahoo",
+    "hash_hex": "b74d0fb132e70629",
+    "description": "Yahoo Mail, Yahoo Finance & Verizon Media account authentication page",
+    "threshold": 12,
+    "category": "Streaming & Media",
+    "official_domains": [
+      "yahoo.com",
+      "ymail.com"
+    ]
+  },
+  {
+    "brand_name": "Meta",
+    "hash_hex": "0f0f0f0f0f0f0f0f",
+    "description": "Facebook, Instagram, Meta Business Suite, Messenger & Threads authentication",
+    "threshold": 12,
+    "category": "Social Media & Gaming",
+    "official_domains": [
+      "facebook.com",
+      "instagram.com",
+      "whatsapp.com",
+      "meta.com",
+      "messenger.com",
+      "fb.com",
+      "threads.net",
+      "oculus.com"
+    ]
+  },
+  {
+    "brand_name": "Twitter",
+    "hash_hex": "8b9d2434e465e150",
+    "description": "X / Twitter microblogging login, OAuth 2.0 authorization & profile gateway",
+    "threshold": 12,
+    "category": "Social Media & Gaming",
+    "official_domains": [
+      "twitter.com",
+      "x.com",
+      "t.co",
+      "twimg.com"
+    ]
+  },
+  {
+    "brand_name": "LinkedIn",
+    "hash_hex": "972a846916419f82",
+    "description": "LinkedIn professional network sign-in, Recruiter portal & Talent Hub gateway",
+    "threshold": 12,
+    "category": "Social Media & Gaming",
+    "official_domains": [
+      "linkedin.com",
+      "licdn.com"
+    ]
+  },
+  {
+    "brand_name": "Reddit",
+    "hash_hex": "b38a088ca65ed389",
+    "description": "Reddit community sign-in, account settings & moderation dashboard",
+    "threshold": 12,
+    "category": "Social Media & Gaming",
+    "official_domains": [
+      "reddit.com",
+      "redd.it",
+      "redditstatic.com"
+    ]
+  },
+  {
+    "brand_name": "Steam",
+    "hash_hex": "72ff5d2a386ecbe0",
+    "description": "Valve Steam gaming platform login, Steam Guard 2FA & community marketplace",
+    "threshold": 12,
+    "category": "Social Media & Gaming",
+    "official_domains": [
+      "steampowered.com",
+      "steamcommunity.com",
+      "valvesoftware.com"
+    ]
+  },
+  {
+    "brand_name": "DHL",
+    "hash_hex": "a0a0a0a0a0a0a0a0",
+    "description": "DHL Express global shipment tracking, redelivery portal & customer sign-in",
+    "threshold": 12,
+    "category": "Logistics & Delivery",
+    "official_domains": [
+      "dhl.com",
+      "dhl.de",
+      "dhl-express.com"
+    ]
+  },
+  {
+    "brand_name": "FedEx",
+    "hash_hex": "0a0a0a0a0a0a0a0a",
+    "description": "FedEx Delivery Manager login, package rerouting & enterprise shipping",
+    "threshold": 12,
+    "category": "Logistics & Delivery",
+    "official_domains": [
+      "fedex.com"
+    ]
+  },
+  {
+    "brand_name": "UPS",
+    "hash_hex": "4737819096da1dac",
+    "description": "UPS My Choice package tracking, delivery schedule & account login",
+    "threshold": 12,
+    "category": "Logistics & Delivery",
+    "official_domains": [
+      "ups.com"
+    ]
+  },
+  {
+    "brand_name": "USPS",
+    "hash_hex": "f0f00f0fefef0000",
+    "description": "US Postal Service Informed Delivery authentication & package redelivery",
+    "threshold": 12,
+    "category": "Logistics & Delivery",
+    "official_domains": [
+      "usps.com"
+    ]
+  }
+]

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Threat Defense AI</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Header Bar -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div class="brand-title">
+        Threat Defense
+        <span class="brand-badge">PRO</span>
+      </div>
+    </div>
+    <div class="status-pill" id="status-pill">
+      <span class="status-dot"></span>
+      <span id="status-text">SHIELD ACTIVE</span>
+    </div>
+  </div>
+
+  <!-- Active Target URL Bar -->
+  <div class="url-bar" id="active-url-bar">
+    <span class="url-scheme-icon" id="url-scheme-icon">🔒</span>
+    <div class="url-text-container">
+      <span class="url-domain" id="url-domain">Scanning URL...</span>
+      <span class="url-path" id="url-path"></span>
+    </div>
+  </div>
+
+  <!-- Main Threat Verdict Card -->
+  <div class="verdict-card analyzing" id="verdict-card">
+    <div class="verdict-header">
+      <div class="verdict-badge" id="verdict-badge">
+        <span id="verdict-icon">⚡</span>
+        <span id="verdict-text">ANALYZING PAGE</span>
+      </div>
+      <div class="confidence-chip" id="confidence-chip">--%</div>
+    </div>
+    <div class="meter-container">
+      <div class="meter-fill" id="meter-fill"></div>
+    </div>
+  </div>
+
+  <!-- Telemetry Metrics 2x2 Grid -->
+  <div class="telemetry-grid">
+    <div class="telemetry-card">
+      <div class="telemetry-label">⏱️ Domain Age</div>
+      <div class="telemetry-val val-dim" id="domain-age-val">Checking...</div>
+    </div>
+    <div class="telemetry-card">
+      <div class="telemetry-label">🦠 VirusTotal</div>
+      <div class="telemetry-val val-dim" id="virustotal-val">Checking...</div>
+    </div>
+    <div class="telemetry-card">
+      <div class="telemetry-label">🛡️ PhishTank</div>
+      <div class="telemetry-val val-dim" id="phishtank-val">Checking...</div>
+    </div>
+    <div class="telemetry-card">
+      <div class="telemetry-label">🔒 SSL / TLS</div>
+      <div class="telemetry-val val-dim" id="ssl-val">Checking...</div>
+    </div>
+  </div>
+
+  <!-- AI Threat Reasoning Panel -->
+  <div class="analysis-panel" id="analysis-panel">
+    <div class="analysis-header">
+      <div class="analysis-title">
+        <span>🤖</span>
+        <span>AI Threat Analysis</span>
+      </div>
+    </div>
+    <div class="summary-box" id="summary-box">
+      Connecting to ensemble classifier & threat intel nodes...
+    </div>
+    <div class="highlights-list" id="highlights-list"></div>
+    <button class="details-toggle" id="details-toggle" style="display: none;">
+      <span id="toggle-arrow">▸</span> View Full Technical Breakdown
+    </button>
+    <div class="details-content" id="details-content"></div>
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="footer-actions">
+    <button class="btn-primary" id="rescan-btn">
+      <span class="btn-icon" id="btn-icon">↻</span>
+      <span>Re-Scan Active Tab</span>
+    </button>
+    <a href="http://localhost:5173" target="_blank" class="btn-secondary" title="Open Full Dashboard">
+      📊 Console
+    </a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "unified-phishing-and-spam-threat-detection",
+  "version": "2.0.0",
+  "description": "Unified Multi-Modal Phishing & Email Spam Detection System with Visual pHash, Groq AI Reasoning, and Domain Age Telemetry",
+  "private": true,
+  "scripts": {
+    "start": "powershell -ExecutionPolicy Bypass -NoProfile -File ./start.ps1",
+    "dev": "powershell -ExecutionPolicy Bypass -NoProfile -File ./start.ps1",
+    "dev:backend": "venv\\Scripts\\uvicorn backend.app.main:app --host 0.0.0.0 --port 8000",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "test": "powershell -ExecutionPolicy Bypass -NoProfile -Command \"$env:PYTHONPATH='.'; venv\\Scripts\\pytest backend/tests/ -v\"",
+    "setup": "powershell -ExecutionPolicy Bypass -NoProfile -File ./setup.ps1"
+  },
+  "keywords": [
+    "cybersecurity",
+    "phishing-detection",
+    "spam-detection",
+    "machine-learning",
+    "visual-phash",
+    "groq-llm",
+    "virustotal",
+    "domain-age"
+  ],
+  "author": "MCE CSE Department",
+  "license": "MIT"
+}
+

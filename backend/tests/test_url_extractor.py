@@ -1,0 +1,53 @@
+import pytest
+from backend.app.modules.url_extractor import extract_url_features, calculate_shannon_entropy, is_ip_address
+
+def test_is_ip_address():
+    assert is_ip_address("192.168.1.1") is True
+    assert is_ip_address("10.0.0.255") is True
+    assert is_ip_address("google.com") is False
+    assert is_ip_address("paypal-verify.account.com") is False
+
+def test_calculate_shannon_entropy():
+    # Constant string has entropy 0
+    assert calculate_shannon_entropy("aaaaa") == 0.0
+    # High entropy string
+    high_ent = calculate_shannon_entropy("a8f9z1k2x7q0m3p")
+    assert high_ent > 3.0
+
+def test_extract_url_features_suspicious():
+    suspicious_url = "http://192.168.1.1/login.php?user=admin&token=xyz@bit.ly"
+    feats = extract_url_features(suspicious_url)
+
+    assert feats["uses_ip"] == 1
+    assert feats["is_https"] == 0
+    assert feats["special_char_count"] >= 3
+    assert feats["url_length"] > 30
+    assert feats["entropy"] > 3.0
+
+def test_extract_url_features_legitimate():
+    legit_url = "https://www.google.com/search?q=cybersecurity"
+    feats = extract_url_features(legit_url)
+
+    assert feats["uses_ip"] == 0
+    assert feats["is_https"] == 1
+    assert feats["is_shortened"] == 0
+    assert feats["domain"] == "google.com"
+    assert feats["is_official_domain"] is True
+
+def test_typosquatting_and_tlds():
+    typo_url = "http://paypa1-security-update.xyz/verify.php"
+    feats = extract_url_features(typo_url)
+
+    assert feats["is_typosquatted"] == 1
+    assert feats["is_high_risk_tld"] == 1
+    assert feats["target_brand"] == "paypal"
+    assert feats["is_official_domain"] is False
+
+def test_subdomain_brand_nesting():
+    nested_url = "https://paypal.com.verify-user-token.click/login"
+    feats = extract_url_features(nested_url)
+
+    assert feats["is_subdomain_nested"] == 1
+    assert feats["is_high_risk_tld"] == 1
+    assert feats["is_official_domain"] is False
+

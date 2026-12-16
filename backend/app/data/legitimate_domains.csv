@@ -1,0 +1,130 @@
+domain,brand,category
+paypal.com,PayPal,Financial & Banking
+paypal.me,PayPal,Financial & Banking
+paypal-community.com,PayPal,Financial & Banking
+stripe.com,Stripe,Financial & Banking
+stripe.network,Stripe,Financial & Banking
+chase.com,Chase,Financial & Banking
+jpmorgan.com,Chase,Financial & Banking
+jpmorganchase.com,Chase,Financial & Banking
+wellsfargo.com,Wells Fargo,Financial & Banking
+wf.com,Wells Fargo,Financial & Banking
+bankofamerica.com,Bank of America,Financial & Banking
+bofa.com,Bank of America,Financial & Banking
+citi.com,Citibank,Financial & Banking
+citibank.com,Citibank,Financial & Banking
+citigroup.com,Citibank,Financial & Banking
+americanexpress.com,American Express,Financial & Banking
+amex.com,American Express,Financial & Banking
+aexp.com,American Express,Financial & Banking
+binance.com,Binance,Financial & Banking
+binance.us,Binance,Financial & Banking
+binance.me,Binance,Financial & Banking
+coinbase.com,Coinbase,Financial & Banking
+coinbase.pro,Coinbase,Financial & Banking
+kraken.com,Kraken,Financial & Banking
+microsoft.com,Microsoft,Technology & Cloud
+office.com,Microsoft,Technology & Cloud
+live.com,Microsoft,Technology & Cloud
+outlook.com,Microsoft,Technology & Cloud
+azure.com,Microsoft,Technology & Cloud
+office365.com,Microsoft,Technology & Cloud
+msn.com,Microsoft,Technology & Cloud
+windows.com,Microsoft,Technology & Cloud
+bing.com,Microsoft,Technology & Cloud
+microsoftonline.com,Microsoft,Technology & Cloud
+sharepoint.com,Microsoft,Technology & Cloud
+onedrive.com,Microsoft,Technology & Cloud
+teams.microsoft.com,Microsoft,Technology & Cloud
+xbox.com,Microsoft,Technology & Cloud
+google.com,Google,Technology & Cloud
+youtube.com,Google,Technology & Cloud
+youtu.be,Google,Technology & Cloud
+gmail.com,Google,Technology & Cloud
+gstatic.com,Google,Technology & Cloud
+blogger.com,Google,Technology & Cloud
+android.com,Google,Technology & Cloud
+chromium.org,Google,Technology & Cloud
+googledrive.com,Google,Technology & Cloud
+googleusercontent.com,Google,Technology & Cloud
+apple.com,Apple,Technology & Cloud
+icloud.com,Apple,Technology & Cloud
+appleid.apple.com,Apple,Technology & Cloud
+itunes.com,Apple,Technology & Cloud
+me.com,Apple,Technology & Cloud
+github.com,GitHub,Technology & Cloud
+github.io,GitHub,Technology & Cloud
+githubusercontent.com,GitHub,Technology & Cloud
+github.blog,GitHub,Technology & Cloud
+gitlab.com,GitLab,Technology & Cloud
+gitlab.io,GitLab,Technology & Cloud
+adobe.com,Adobe,Technology & Cloud
+behance.net,Adobe,Technology & Cloud
+dropbox.com,Dropbox,Technology & Cloud
+dropboxstatic.com,Dropbox,Technology & Cloud
+salesforce.com,Salesforce,Technology & Cloud
+force.com,Salesforce,Technology & Cloud
+zoom.us,Zoom,Technology & Cloud
+zoomgov.com,Zoom,Technology & Cloud
+slack.com,Slack,Technology & Cloud
+slack-edge.com,Slack,Technology & Cloud
+wikipedia.org,Wikipedia,Technology & Cloud
+wikimedia.org,Wikipedia,Technology & Cloud
+wiktionary.org,Wikipedia,Technology & Cloud
+amazon.com,Amazon,E-Commerce & Retail
+amazon.in,Amazon,E-Commerce & Retail
+amazon.co.uk,Amazon,E-Commerce & Retail
+amazon.de,Amazon,E-Commerce & Retail
+amazon.fr,Amazon,E-Commerce & Retail
+amazon.ca,Amazon,E-Commerce & Retail
+amazon.es,Amazon,E-Commerce & Retail
+amazon.it,Amazon,E-Commerce & Retail
+amazon.co.jp,Amazon,E-Commerce & Retail
+aws.amazon.com,Amazon,E-Commerce & Retail
+primevideo.com,Amazon,E-Commerce & Retail
+media-amazon.com,Amazon,E-Commerce & Retail
+amazon.jobs,Amazon,E-Commerce & Retail
+shopify.com,Shopify,E-Commerce & Retail
+myshopify.com,Shopify,E-Commerce & Retail
+ebay.com,eBay,E-Commerce & Retail
+ebay.co.uk,eBay,E-Commerce & Retail
+ebay.de,eBay,E-Commerce & Retail
+ebay.in,eBay,E-Commerce & Retail
+ebaystatic.com,eBay,E-Commerce & Retail
+netflix.com,Netflix,Streaming & Media
+nflxext.com,Netflix,Streaming & Media
+nflximg.net,Netflix,Streaming & Media
+nflxvideo.net,Netflix,Streaming & Media
+spotify.com,Spotify,Streaming & Media
+scdn.co,Spotify,Streaming & Media
+yahoo.com,Yahoo,Streaming & Media
+ymail.com,Yahoo,Streaming & Media
+facebook.com,Meta,Social Media & Gaming
+instagram.com,Meta,Social Media & Gaming
+whatsapp.com,Meta,Social Media & Gaming
+meta.com,Meta,Social Media & Gaming
+messenger.com,Meta,Social Media & Gaming
+fb.com,Meta,Social Media & Gaming
+threads.net,Meta,Social Media & Gaming
+oculus.com,Meta,Social Media & Gaming
+twitter.com,Twitter,Social Media & Gaming
+x.com,Twitter,Social Media & Gaming
+t.co,Twitter,Social Media & Gaming
+twimg.com,Twitter,Social Media & Gaming
+linkedin.com,LinkedIn,Social Media & Gaming
+licdn.com,LinkedIn,Social Media & Gaming
+reddit.com,Reddit,Social Media & Gaming
+redd.it,Reddit,Social Media & Gaming
+redditstatic.com,Reddit,Social Media & Gaming
+steampowered.com,Steam,Social Media & Gaming
+steamcommunity.com,Steam,Social Media & Gaming
+valvesoftware.com,Steam,Social Media & Gaming
+dhl.com,DHL,Logistics & Delivery
+dhl.de,DHL,Logistics & Delivery
+dhl-express.com,DHL,Logistics & Delivery
+fedex.com,FedEx,Logistics & Delivery
+ups.com,UPS,Logistics & Delivery
+usps.com,USPS,Logistics & Delivery
+company.com,Generic,Enterprise
+acme.org,Generic,Enterprise
+
