@@ -21,9 +21,9 @@ A cybersecurity project that combines phishing-URL inspection and email-spam ana
 | Area | Technologies |
 |---|---|
 | Frontend | React, Vite, Tailwind CSS |
-| Backend | Python, FastAPI, Uvicorn, Pydantic |
+| Backend | Python, FastAPI, Uvicorn |
 | Machine learning | scikit-learn, XGBoost, Naive Bayes, pandas, NumPy |
-| URL / domain analysis | tldextract, WHOIS/RDAP-related lookups, Beautiful Soup |
+| URL / domain analysis | tldextract, WHOIS/RDAP-related lookups |
 | Image analysis | Pillow, ImageHash (pHash) |
 | Threat intelligence / AI | VirusTotal, Google Safe Browsing, PhishTank, Groq |
 | Authentication & storage | SQLite (`sqlite3`), PBKDF2-HMAC-SHA256, SMTP (`smtplib`) |
