@@ -19,3 +19,4 @@ Thumbs.db
 backend/app/data/raw/
 backend/app/data/users.db
 *.db
+GEMINI.md
