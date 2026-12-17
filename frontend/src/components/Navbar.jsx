@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Shield, Radio, X, Server, Sparkles, Globe, Database, Moon, Sun, LogOut, Settings, ShieldCheck, User } from 'lucide-react';
+import { Shield, Radio, X, Server, Sparkles, Globe, Database, Moon, Sun, LogOut, Settings, ChevronRight } from 'lucide-react';
 import {
   Navbar as HeroNavbar,
   NavbarBrand,
@@ -23,7 +23,14 @@ const APIS = [
   { name: 'pHash Visual Engine',     url: '64-Bit Brand Vault',          type: 'Perceptual Hash Matcher', status: 'Online',  icon: Database,  accent: '#d97706' },
 ];
 
-export default function Navbar({ isDark = false, onToggleDark, onLogout, userCredentials }) {
+export default function Navbar({
+  isDark = false,
+  onToggleDark,
+  onLogout,
+  onOpenAccountSettings,
+  userCredentials,
+  activePageLabel = 'URL & Vision Inspector',
+}) {
   const [showModal, setShowModal] = useState(false);
 
   const activeEmail = userCredentials?.email || 'analyst@defense.ai';
@@ -46,38 +53,62 @@ export default function Navbar({ isDark = false, onToggleDark, onLogout, userCre
 
   return (
     <>
-      <HeroNavbar isBordered className="neo-card-sm !rounded-none">
-        {/* ── Top Left: Polished Security Logo & Branding ── */}
-        <NavbarBrand
-          onClick={() => window.location.reload()}
-          className="cursor-pointer"
-          title="Reload Dashboard"
-        >
-          <div
-            className="neo-card-sm flex items-center justify-center shrink-0"
-            style={{
-              width: 42,
-              height: 42,
-              color: '#6366f1',
-              borderRadius: '14px',
-              background: isDark ? 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)' : 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)',
-            }}
+      <HeroNavbar
+        isBordered
+        className="!rounded-none border-b transition-colors duration-200"
+        style={{
+          background: 'var(--neo-surface)',
+          borderColor: 'var(--border)',
+        }}
+      >
+        {/* ── Top Left: Brand Logo & Active Page Breadcrumb ── */}
+        <div className="flex items-center gap-3 min-w-0">
+          <NavbarBrand
+            onClick={() => window.location.reload()}
+            className="cursor-pointer"
+            title="Reload Dashboard"
           >
-            <Shield size={22} strokeWidth={2.4} />
-          </div>
-          <div>
-            <div className="flex items-center">
-              <h1 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 900, fontSize: '15.5px', color: 'var(--neo-text-main)', lineHeight: 1.1 }}>
-                Phishing &amp; Spam Defense
-              </h1>
+            <div
+              className="flex items-center justify-center shrink-0"
+              style={{
+                width: 36,
+                height: 36,
+                color: '#4f46e5',
+                borderRadius: '10px',
+                border: '1px solid rgba(79, 70, 229, 0.2)',
+                background: isDark ? 'rgba(79, 70, 229, 0.16)' : 'rgba(79, 70, 229, 0.08)',
+              }}
+            >
+              <Shield size={19} strokeWidth={2.3} />
             </div>
-            <div style={{ fontSize: '10.5px', lineHeight: 1.1, marginTop: 2, fontWeight: 500 }}>
-              <AnimatedShinyText shimmerWidth={120} className="inline-block">
-                Multi-Modal Threat Engine · Groq AI Reasoning · VirusTotal Intel
-              </AnimatedShinyText>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: '15px', color: 'var(--neo-text-main)', lineHeight: 1.15 }}>
+                  Phishing &amp; Spam Defense
+                </h1>
+              </div>
+              <div style={{ fontSize: '11px', lineHeight: 1.1, marginTop: 2, fontWeight: 500 }}>
+                <AnimatedShinyText shimmerWidth={120} className="inline-block">
+                  Multi-Modal Threat Engine · Groq AI · Threat Intel
+                </AnimatedShinyText>
+              </div>
             </div>
+          </NavbarBrand>
+
+          <div className="hidden lg:flex items-center gap-1.5 pl-3 ml-1 border-l" style={{ borderColor: 'var(--border)' }}>
+            <span style={{ fontSize: '12px', color: 'var(--neo-text-muted)', fontWeight: 500 }}>Console</span>
+            <ChevronRight size={13} style={{ color: 'var(--neo-text-faint)' }} />
+            <span
+              className="px-2.5 py-0.5 rounded-md text-[12px] font-semibold"
+              style={{
+                color: isDark ? '#a5b4fc' : '#4f46e5',
+                background: isDark ? 'rgba(79, 70, 229, 0.16)' : 'rgba(79, 70, 229, 0.08)',
+              }}
+            >
+              {activePageLabel}
+            </span>
           </div>
-        </NavbarBrand>
+        </div>
 
         {/* ── Top Right: HeroUI Semantic Chips & Functional Theme Toggle ── */}
         <NavbarContent justify="end">
@@ -166,19 +197,12 @@ export default function Navbar({ isDark = false, onToggleDark, onLogout, userCre
                   <p className="font-mono text-[11px] text-slate-500 truncate mt-0.5">{userCredentials?.email || activeEmail}</p>
                 </DropdownItem>
 
-                {/* Item 2: Role / Account Settings */}
-                <DropdownItem
-                  key="role"
-                  startContent={<ShieldCheck size={16} className="text-indigo-600" />}
-                  description="Senior Threat Intelligence Lead"
-                  showDivider
-                >
-                  Role: {userCredentials?.role || 'Security Analyst'}
-                </DropdownItem>
-
+                {/* Item 2: Account Settings */}
                 <DropdownItem
                   key="settings"
                   startContent={<Settings size={16} className="text-slate-500" />}
+                  onPress={onOpenAccountSettings}
+                  onClick={onOpenAccountSettings}
                   showDivider
                 >
                   Account Settings
@@ -215,13 +239,12 @@ export default function Navbar({ isDark = false, onToggleDark, onLogout, userCre
               maxWidth: 520,
               padding: '24px',
               margin: '0 16px',
-              borderRadius: '24px',
-              border: '1px solid rgba(255, 255, 255, 0.98)',
+              borderRadius: '18px',
             }}
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between mb-4 pb-3" style={{ borderBottom: '1px solid rgba(185, 170, 220, 0.35)' }}>
+            <div className="flex items-center justify-between mb-4 pb-3" style={{ borderBottom: '1px solid var(--border)' }}>
               <div className="flex items-center gap-3">
                 <div
                   className="neo-card-sm flex items-center justify-center"
@@ -253,7 +276,7 @@ export default function Navbar({ isDark = false, onToggleDark, onLogout, userCre
                   <div
                     key={idx}
                     className="neo-inset p-3 flex items-center justify-between"
-                    style={{ background: '#f4eefa', borderRadius: '14px' }}
+                    style={{ background: 'var(--neo-inset-bg)', borderRadius: '12px' }}
                   >
                     <div className="flex items-center gap-3">
                       <div

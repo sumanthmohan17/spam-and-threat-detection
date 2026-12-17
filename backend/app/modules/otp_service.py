@@ -5,6 +5,7 @@ import ssl
 import logging
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import parseaddr
 from typing import Dict, Any, Optional, Tuple
 from backend.app.config import settings
 
@@ -128,6 +129,7 @@ def send_smtp_email(to_email: str, otp_code: str) -> Tuple[bool, str]:
         return False, "SMTP credentials not configured in .env. Please set SMTP_USER and SMTP_PASSWORD (e.g. Gmail address and Google App Password) to send live verification emails."
 
     plain_text, html_body = format_otp_email(to_email, otp_code)
+    envelope_from = parseaddr(from_addr)[1] or from_addr
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = f"Your Verification Code: {otp_code} - Threat Defense Gateway"
@@ -144,14 +146,14 @@ def send_smtp_email(to_email: str, otp_code: str) -> Tuple[bool, str]:
             context = ssl.create_default_context()
             with smtplib.SMTP_SSL(smtp_host, smtp_port, context=context, timeout=10) as server:
                 server.login(smtp_user, smtp_password)
-                server.sendmail(from_addr, [to_email], msg.as_string())
+                server.sendmail(envelope_from, [to_email], msg.as_string())
         else:
             with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
                 if settings.SMTP_USE_TLS:
                     context = ssl.create_default_context()
                     server.starttls(context=context)
                 server.login(smtp_user, smtp_password)
-                server.sendmail(from_addr, [to_email], msg.as_string())
+                server.sendmail(envelope_from, [to_email], msg.as_string())
 
         logger.info(f"[OTP Service] Successfully dispatched OTP email to {to_email} via SMTP {smtp_host}")
         return True, f"OTP dispatched to {to_email} via {smtp_host}"

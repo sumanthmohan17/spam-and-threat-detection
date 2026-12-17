@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, ShieldAlert, ShieldCheck, AlertTriangle, Lock, Shield } from 'lucide-react';
+import { Sparkles, ShieldAlert, ShieldCheck, AlertTriangle, Lock, Shield, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function GroqExplanationCard({ explanation }) {
+  const [showDetails, setShowDetails] = useState(false);
   if (!explanation) return null;
 
   const action = explanation.recommended_action || 'REVIEW';
@@ -78,28 +79,28 @@ export default function GroqExplanationCard({ explanation }) {
               style={{
                 fontFamily: "'Nunito', sans-serif",
                 fontWeight: 800,
-                fontSize: '14.5px',
+                fontSize: '16px',
                 color: '#181c2e',
-                lineHeight: 1.1,
+                lineHeight: 1.15,
               }}
             >
               Groq AI Threat Reasoning
             </h4>
-            <p style={{ fontSize: '10.5px', color: '#626983', marginTop: 2, fontWeight: 500 }}>
-              {explanation.engine || 'Llama-3.3-70b'} · Autonomous Cybersecurity Synthesis
+            <p style={{ fontSize: '12px', color: '#626983', marginTop: 2, fontWeight: 500 }}>
+              {explanation.engine || 'Llama-3.3-70b'} · Cybersecurity Synthesis
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <span
-            className="neo-badge px-2.5 py-1"
+            className="neo-badge px-3 py-1"
             style={{
-              fontSize: '10px',
+              fontSize: '11.5px',
               fontWeight: 800,
               color: threatColor,
               textTransform: 'uppercase',
-              letterSpacing: '0.06em',
+              letterSpacing: '0.05em',
               borderRadius: '999px',
             }}
           >
@@ -108,13 +109,13 @@ export default function GroqExplanationCard({ explanation }) {
           <span
             className="neo-badge px-3 py-1"
             style={{
-              fontSize: '10px',
+              fontSize: '11.5px',
               fontWeight: 800,
               color: actionStyle.color,
               background: actionStyle.bg,
               borderColor: actionStyle.border,
               textTransform: 'uppercase',
-              letterSpacing: '0.06em',
+              letterSpacing: '0.05em',
               borderRadius: '999px',
             }}
           >
@@ -125,77 +126,94 @@ export default function GroqExplanationCard({ explanation }) {
 
       {/* ── Executive Summary ── */}
       <div
-        className="neo-inset p-3 mb-3 relative"
+        className="neo-inset p-4 mb-3 relative"
         style={{
           background: isHighThreat ? 'rgba(220, 38, 38, 0.04)' : isModerate ? 'rgba(217, 119, 6, 0.04)' : 'rgba(5, 150, 105, 0.04)',
           borderColor: isHighThreat ? 'rgba(220, 38, 38, 0.22)' : isModerate ? 'rgba(217, 119, 6, 0.22)' : 'rgba(5, 150, 105, 0.22)',
           borderRadius: '14px',
         }}
       >
-        <div className="flex items-start gap-2.5">
-          <SummaryIcon size={16} style={{ color: summaryAccent, flexShrink: 0, marginTop: 2 }} />
+        <div className="flex items-start gap-3">
+          <SummaryIcon size={18} style={{ color: summaryAccent, flexShrink: 0, marginTop: 3 }} />
           <div>
-            <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.08em', display: 'block', marginBottom: 3 }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', marginBottom: 4 }}>
               Executive Summary
             </span>
-            <p style={{ fontSize: '12px', lineHeight: 1.6, color: '#181c2e', fontWeight: 600 }}>
+            <p style={{ fontSize: '14px', lineHeight: 1.65, color: '#181c2e', fontWeight: 600 }}>
               {executiveSummary}
             </p>
           </div>
         </div>
       </div>
 
-      {/* ── Detailed Risk Assessment ── */}
-      {detailedAnalysis && (
-        <div className="neo-inset p-3 mb-3" style={{ borderRadius: '14px' }}>
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <Shield size={14} style={{ color: '#7c3aed' }} />
-            <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              Technical Risk Assessment
-            </span>
-          </div>
-          <p style={{ fontSize: '11.5px', lineHeight: 1.65, color: '#2e334a', fontWeight: 500 }}>
-            {detailedAnalysis}
-          </p>
-        </div>
-      )}
-
-      {/* ── Recommended Countermeasures ── */}
-      {countermeasures.length > 0 && (
+      {/* ── Collapsible Technical Analysis & Countermeasures ── */}
+      {(detailedAnalysis || countermeasures.length > 0) && (
         <div>
-          <div className="flex items-center gap-1.5 mb-2">
-            <Lock size={13} style={{ color: '#6366f1' }} />
-            <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              Recommended Countermeasures
-            </span>
-          </div>
-          <div className="flex flex-col gap-2">
-            {countermeasures.map((step, idx) => (
-              <div
-                key={`cm-${idx}-${step.slice(0, 15)}`}
-                className="neo-inset flex items-start gap-2.5 p-2.5"
-                style={{ background: '#f4eefa', borderRadius: '12px' }}
-              >
-                <span
-                  className="flex items-center justify-center shrink-0 neo-badge"
-                  style={{
-                    width: 22,
-                    height: 22,
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    color: '#6366f1',
-                    fontFamily: "'JetBrains Mono', monospace",
-                    borderRadius: '999px',
-                  }}
-                >
-                  {idx + 1}
-                </span>
-                <p style={{ fontSize: '11.5px', lineHeight: 1.55, color: '#2e334a', fontWeight: 600, margin: 0 }}>
-                  {step}
-                </p>
-              </div>
-            ))}
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowDetails(prev => !prev)}
+            className="neo-btn flex items-center gap-1.5 px-3.5 py-2"
+            style={{ fontSize: '12px', fontWeight: 700, color: '#475569', borderRadius: '10px' }}
+          >
+            {showDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <span>{showDetails ? 'Hide Technical Details' : 'Technical Analysis & Countermeasures'}</span>
+          </button>
+
+          {showDetails && (
+            <div className="mt-3 flex flex-col gap-3">
+              {detailedAnalysis && (
+                <div className="neo-inset p-3.5" style={{ borderRadius: '14px' }}>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Shield size={15} style={{ color: '#7c3aed' }} />
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                      Technical Risk Assessment
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '13.5px', lineHeight: 1.65, color: '#2e334a', fontWeight: 500 }}>
+                    {detailedAnalysis}
+                  </p>
+                </div>
+              )}
+
+              {countermeasures.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Lock size={14} style={{ color: '#6366f1' }} />
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                      Recommended Countermeasures
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {countermeasures.map((step, idx) => (
+                      <div
+                        key={`cm-${idx}-${step.slice(0, 15)}`}
+                        className="neo-inset flex items-start gap-2.5 p-3"
+                        style={{ background: '#f4eefa', borderRadius: '12px' }}
+                      >
+                        <span
+                          className="flex items-center justify-center shrink-0 neo-badge"
+                          style={{
+                            width: 24,
+                            height: 24,
+                            fontSize: '12px',
+                            fontWeight: 800,
+                            color: '#6366f1',
+                            fontFamily: "'JetBrains Mono', monospace",
+                            borderRadius: '999px',
+                          }}
+                        >
+                          {idx + 1}
+                        </span>
+                        <p style={{ fontSize: '13px', lineHeight: 1.6, color: '#2e334a', fontWeight: 600, margin: 0 }}>
+                          {step}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </motion.div>

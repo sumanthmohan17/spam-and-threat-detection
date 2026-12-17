@@ -1,186 +1,347 @@
+import io
 import os
-import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+from typing import List, Dict, Any
+
+import httpx
 import numpy as np
 import pandas as pd
-from typing import Tuple
 
-DATA_DIR = "backend/app/data/sample_data"
+# Ensure local writable cache for tldextract before importing project modules
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-def generate_phishing_url_dataset(num_samples: int = 1200) -> pd.DataFrame:
+RAW_DIR = PROJECT_ROOT / "backend" / "app" / "data" / "raw"
+DATA_DIR = PROJECT_ROOT / "backend" / "app" / "data" / "sample_data"
+LEGIT_DOMAINS_PATH = PROJECT_ROOT / "backend" / "app" / "data" / "legitimate_domains.csv"
+
+TLD_CACHE_DIR = RAW_DIR / ".tld_cache"
+TLD_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("TLDEXTRACT_CACHE", str(TLD_CACHE_DIR))
+
+from backend.app.modules.url_extractor import extract_url_features
+from backend.app.modules.email_parser import parse_email_content
+
+RANDOM_STATE = 42
+
+DATASET_SOURCES = {
+    "openphish": "https://openphish.com/feed.txt",
+    "phiusiil_zip": "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip",
+    "malicious_urls_jsonl": "https://huggingface.co/datasets/JorgeGMM/malicious_urls/resolve/main/train_malicious_url.jsonl",
+    "spam_parquet": "https://huggingface.co/datasets/Deysi/spam-detection-dataset/resolve/main/data/train-00000-of-00001-daf190ce720b3dbb.parquet",
+    "seven_phish_eval": "https://huggingface.co/datasets/puyang2025/seven-phishing-email-datasets/resolve/main/eval.parquet",
+    "nazario_csv": "https://huggingface.co/datasets/kudzaiprichard/aura-phishing-email-corpus/resolve/main/Nazario.csv",
+    "phishing_email_csv": "https://huggingface.co/datasets/zefang-liu/phishing-email-dataset/resolve/main/Phishing_Email.csv",
+}
+
+MALWARE_EMAIL_PATTERN = re.compile(
+    r"(?:\.(?:exe|scr|vbs|bat|cmd|pif|docm|xlsm|apk|zip|rar|iso)\b"
+    r"|content-disposition:\s*attachment"
+    r"|trojan|ransomware|malware|keylogger|worm"
+    r"|virus\s+(?:alert|found|detected)"
+    r"|executable|enable\s+macros)",
+    re.IGNORECASE,
+)
+
+
+def _download_file(url: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    print(f"Downloading {url} -> {dest.name} ...")
+    with httpx.stream("GET", url, follow_redirects=True, timeout=120.0) as resp:
+        resp.raise_for_status()
+        with open(dest, "wb") as f:
+            for chunk in resp.iter_bytes(chunk_size=256 * 1024):
+                f.write(chunk)
+
+
+def ensure_raw_datasets() -> None:
+    """Download real public datasets into backend/app/data/raw if missing."""
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+
+    openphish_path = RAW_DIR / "openphish.txt"
+    if not openphish_path.exists():
+        try:
+            _download_file(DATASET_SOURCES["openphish"], openphish_path)
+        except Exception as exc:
+            print(f"Warning: OpenPhish feed unavailable ({exc}); continuing without it.")
+
+    phiusiil_csv = RAW_DIR / "phiusiil" / "PhiUSIIL_Phishing_URL_Dataset.csv"
+    if not phiusiil_csv.exists():
+        print(f"Downloading {DATASET_SOURCES['phiusiil_zip']} ...")
+        resp = httpx.get(DATASET_SOURCES["phiusiil_zip"], follow_redirects=True, timeout=120.0)
+        resp.raise_for_status()
+        with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+            zf.extractall(RAW_DIR / "phiusiil")
+
+    file_map = {
+        RAW_DIR / "malicious_urls.jsonl": DATASET_SOURCES["malicious_urls_jsonl"],
+        RAW_DIR / "spam_detection.parquet": DATASET_SOURCES["spam_parquet"],
+        RAW_DIR / "seven_phish_eval.parquet": DATASET_SOURCES["seven_phish_eval"],
+        RAW_DIR / "Nazario.csv": DATASET_SOURCES["nazario_csv"],
+        RAW_DIR / "Phishing_Email.csv": DATASET_SOURCES["phishing_email_csv"],
+    }
+    for path, url in file_map.items():
+        if not path.exists():
+            _download_file(url, path)
+
+
+def build_real_url_dataset(target_per_class: int = 6000) -> pd.DataFrame:
     """
-    Generate synthetic benchmark dataset for URL Phishing ensemble training.
-    Features:
-    - url_length (int)
-    - domain_length (int)
-    - is_https (0 or 1)
-    - uses_ip (0 or 1)
-    - subdomain_count (int)
-    - is_shortened (0 or 1)
-    - hyphen_count (int)
-    - entropy (float)
-    - special_char_count (int)
-    - path_depth (int)
-    - is_impersonation_detected (0 or 1)
-    - label (1 for Phishing, 0 for Legitimate)
+    Build a medium-sized (~12,000 rows), 100% real URL dataset combining:
+    - UCI PhiUSIIL Phishing URL Dataset (Note: PhiUSIIL uses 1=legitimate, 0=phishing)
+    - Kaggle/HuggingFace Malicious URLs dataset (benign vs malicious with full paths)
+    - OpenPhish live phishing feed
+    - Official legitimate domains list (backend/app/data/legitimate_domains.csv)
     """
-    np.random.seed(42)
+    phi_path = RAW_DIR / "phiusiil" / "PhiUSIIL_Phishing_URL_Dataset.csv"
+    df_phi = pd.read_csv(phi_path, usecols=["URL", "label"]).dropna()
+    # Invert PhiUSIIL label to match project convention (1 = Phishing, 0 = Legitimate)
+    phi_phish = df_phi[df_phi["label"] == 0]["URL"].astype(str).tolist()
+    phi_legit = df_phi[df_phi["label"] == 1]["URL"].astype(str).tolist()
 
-    # Half legitimate, half phishing
-    n_half = num_samples // 2
+    df_mal = pd.read_json(RAW_DIR / "malicious_urls.jsonl", lines=True)
+    mal_bad = df_mal[df_mal["output"] == "malicious"]["input"].astype(str).tolist()
+    mal_good = df_mal[df_mal["output"] == "benign"]["input"].astype(str).tolist()
 
-    # Legitimate features
-    legit_data = {
-        "url_length": np.random.randint(15, 45, n_half),
-        "domain_length": np.random.randint(8, 20, n_half),
-        "is_https": np.random.choice([1, 0], n_half, p=[0.92, 0.08]),
-        "uses_ip": np.zeros(n_half, dtype=int),
-        "subdomain_count": np.random.choice([0, 1, 2], n_half, p=[0.7, 0.25, 0.05]),
-        "is_shortened": np.zeros(n_half, dtype=int),
-        "hyphen_count": np.random.choice([0, 1], n_half, p=[0.85, 0.15]),
-        "entropy": np.round(np.random.uniform(2.8, 3.8, n_half), 4),
-        "special_char_count": np.random.randint(0, 3, n_half),
-        "path_depth": np.random.randint(0, 3, n_half),
-        "is_impersonation_detected": np.zeros(n_half, dtype=int),
-        "label": np.zeros(n_half, dtype=int)
+    openphish_urls: List[str] = []
+    openphish_path = RAW_DIR / "openphish.txt"
+    if openphish_path.exists():
+        openphish_urls = [
+            line.strip() for line in openphish_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+            if line.strip().startswith(("http://", "https://"))
+        ]
+
+    official_urls: List[str] = []
+    if LEGIT_DOMAINS_PATH.exists():
+        df_off = pd.read_csv(LEGIT_DOMAINS_PATH)
+        official_urls = [f"https://www.{d.strip()}" for d in df_off["domain"].dropna().astype(str)]
+
+    rng = np.random.default_rng(RANDOM_STATE)
+
+    # Sample medium-sized balanced real URLs
+    n_phi_phish = min(4000, len(phi_phish))
+    n_mal_bad = min(target_per_class - n_phi_phish - len(openphish_urls), len(mal_bad))
+    phish_urls = (
+        list(rng.choice(phi_phish, size=n_phi_phish, replace=False))
+        + list(rng.choice(mal_bad, size=n_mal_bad, replace=False))
+        + openphish_urls
+    )
+
+    n_phi_legit = min(4000, len(phi_legit))
+    n_mal_good = min(target_per_class - n_phi_legit - len(official_urls), len(mal_good))
+    legit_urls = (
+        list(rng.choice(phi_legit, size=n_phi_legit, replace=False))
+        + list(rng.choice(mal_good, size=n_mal_good, replace=False))
+        + official_urls
+    )
+
+    rows: List[Dict[str, Any]] = []
+    for url_str, label in [(u, 1) for u in phish_urls] + [(u, 0) for u in legit_urls]:
+        try:
+            feats = extract_url_features(url_str)
+        except Exception:
+            continue
+        is_trusted = bool(feats.get("is_official_domain") or feats.get("is_high_authority"))
+        is_imper = int(bool(feats.get("is_brand_spoofed")) and not is_trusted)
+        rows.append({
+            "url_length": feats["url_length"],
+            "domain_length": feats["domain_length"],
+            "is_https": feats["is_https"],
+            "uses_ip": feats["uses_ip"],
+            "subdomain_count": feats["subdomain_count"],
+            "is_shortened": feats["is_shortened"],
+            "is_high_risk_tld": feats["is_high_risk_tld"],
+            "hyphen_count": feats["hyphen_count"],
+            "entropy": feats["entropy"],
+            "domain_entropy": feats["domain_entropy"],
+            "special_char_count": feats["special_char_count"],
+            "path_depth": feats["path_depth"],
+            "is_impersonation_detected": is_imper,
+            "is_typosquatted": feats["is_typosquatted"],
+            "is_subdomain_nested": feats["is_subdomain_nested"],
+            "suspicious_keyword_count": feats["suspicious_keyword_count"],
+            "has_at_symbol": feats["has_at_symbol"],
+            "has_encoded_query": feats["has_encoded_query"],
+            "has_exec_extension": feats["has_exec_extension"],
+            "digit_count": feats["digit_count"],
+            "digit_ratio": feats["digit_ratio"],
+            "letter_ratio": feats["letter_ratio"],
+            "dot_count": feats["dot_count"],
+            "slash_count": feats["slash_count"],
+            "query_length": feats["query_length"],
+            "tld_length": feats["tld_length"],
+            "has_www": feats["has_www"],
+            "is_free_host": feats["is_free_host"],
+            "is_high_authority": int(is_trusted),
+            "label": label,
+        })
+
+    df_out = pd.DataFrame(rows).sample(frac=1.0, random_state=RANDOM_STATE).reset_index(drop=True)
+    return df_out
+
+
+def _format_raw_email(sender: str, subject: str, body: str, max_body_chars: int = 3500) -> str:
+    body_clean = (body or "").strip()[:max_body_chars]
+    parts = []
+    if sender and str(sender).strip():
+        parts.append(f"From: {str(sender).strip()}")
+    if subject and str(subject).strip():
+        parts.append(f"Subject: {str(subject).strip()}")
+    header_block = "\n".join(parts)
+    return f"{header_block}\n\n{body_clean}".strip() if header_block else body_clean
+
+
+def _extract_email_row(raw_text: str, label: str) -> Dict[str, Any]:
+    parsed = parse_email_content(raw_text)
+    extracted_urls = parsed.get("extracted_urls", [])[:3]
+
+    has_phish_link = 0
+    has_malware_link = 0
+    for u in extracted_urls:
+        try:
+            uf = extract_url_features(u)
+        except Exception:
+            continue
+        if uf.get("has_exec_extension"):
+            has_malware_link = 1
+        if (
+            uf.get("uses_ip")
+            or uf.get("is_brand_spoofed")
+            or uf.get("is_typosquatted")
+            or uf.get("is_subdomain_nested")
+            or uf.get("is_high_risk_tld")
+            or uf.get("is_shortened")
+            or uf.get("suspicious_keyword_count", 0) >= 2
+        ):
+            has_phish_link = 1
+
+    return {
+        "text": raw_text,
+        "urgency_score": float(parsed.get("urgency_score", 0.0)),
+        "mismatch": int(parsed.get("from_reply_mismatch", 0)),
+        "suspicious_sender": int(parsed.get("suspicious_sender_domain", 0)),
+        "has_attachment": int(parsed.get("has_suspicious_attachment", 0)),
+        "has_phish_link": has_phish_link,
+        "has_malware_link": has_malware_link,
+        "url_count": int(parsed.get("url_count", 0)),
+        "label": label,
     }
 
-    # Phishing features
-    phish_data = {
-        "url_length": np.random.randint(45, 120, n_half),
-        "domain_length": np.random.randint(15, 35, n_half),
-        "is_https": np.random.choice([1, 0], n_half, p=[0.40, 0.60]),
-        "uses_ip": np.random.choice([1, 0], n_half, p=[0.35, 0.65]),
-        "subdomain_count": np.random.choice([2, 3, 4, 5], n_half, p=[0.4, 0.3, 0.2, 0.1]),
-        "is_shortened": np.random.choice([1, 0], n_half, p=[0.45, 0.55]),
-        "hyphen_count": np.random.randint(1, 5, n_half),
-        "entropy": np.round(np.random.uniform(4.0, 5.2, n_half), 4),
-        "special_char_count": np.random.randint(3, 10, n_half),
-        "path_depth": np.random.randint(2, 6, n_half),
-        "is_impersonation_detected": np.random.choice([1, 0], n_half, p=[0.50, 0.50]),
-        "label": np.ones(n_half, dtype=int)
-    }
 
-    df_legit = pd.DataFrame(legit_data)
-    df_phish = pd.DataFrame(phish_data)
-    df = pd.concat([df_legit, df_phish], ignore_index=True).sample(frac=1.0, random_state=42).reset_index(drop=True)
-    return df
-
-def generate_email_dataset(num_samples: int = 1200) -> pd.DataFrame:
+def build_real_email_dataset() -> pd.DataFrame:
     """
-    Generate synthetic benchmark dataset for 4-category email classification.
-    Categories: Legitimate, Spam, Phishing, Malware
-    Features: text, urgency_score, mismatch, suspicious_sender, has_attachment, has_phish_link, has_malware_link, url_count, label
+    Build a medium-sized (~5,600 rows), 100% real 4-class email dataset:
+    - Legitimate: Enron, CEAS-08, SpamAssassin, TREC ham emails (from seven_phish_eval.parquet)
+    - Spam: Spam campaigns from seven_phish_eval.parquet & Deysi/spam-detection-dataset
+    - Phishing: Real credential-phishing emails from Nazario Phishing Corpus
+    - Malware: Real emails with executable attachments, malware links, or payload lures
     """
-    categories = ["Legitimate", "Spam", "Phishing", "Malware"]
-    data = []
+    df_seven = pd.read_parquet(RAW_DIR / "seven_phish_eval.parquet")
+    df_spam = pd.read_parquet(RAW_DIR / "spam_detection.parquet")
+    df_naz = pd.read_csv(RAW_DIR / "Nazario.csv")
+    df_pe = pd.read_csv(RAW_DIR / "Phishing_Email.csv").dropna(subset=["Email Text"])
 
-    samples_per_cat = num_samples // 4
+    # Clean Nazario mbox metadata artifact
+    df_naz = df_naz[~df_naz["subject"].fillna("").str.contains("FOLDER INTERNAL DATA", na=False)].copy()
 
-    # 1. Legitimate Emails
-    legit_templates = [
-        "From: engineer@company.com\nSubject: Engineering Sprint Review Notes\n\nHi team, here are the updated notes and task list for this week's sprint review. All unit tests pass.",
-        "From: manager@enterprise.org\nSubject: Weekly Status Report\n\nWeekly status report: all project deliverables are on track for release next Friday.",
-        "From: calendar@workplace.net\nSubject: Team Sync Agenda\n\nReminder: quarterly team sync is scheduled for tomorrow at 10 AM in Conference Room B.",
-        "From: dev@opensource.org\nSubject: Pull Request Approved\n\nCode review completed for feature PR #402. Great job on the clean test coverage.",
-        "From: docs@techfirm.com\nSubject: Updated Technical Documentation\n\nThanks for sending over the updated documentation. I'll review it by end of day.",
-        "From: support@github.com\nSubject: Your GitHub repository build succeeded\n\nThe continuous integration workflow has completed successfully for branch main."
+    # Format texts
+    seven_texts = [
+        _format_raw_email(s, subj, b)
+        for s, subj, b in zip(
+            df_seven["sender"].fillna(""),
+            df_seven["subject"].fillna(""),
+            df_seven["text"].fillna(""),
+        )
     ]
-    for _ in range(samples_per_cat):
-        t = np.random.choice(legit_templates)
-        data.append({
-            "text": t,
-            "urgency_score": 0.0,
-            "mismatch": 0,
-            "suspicious_sender": 0,
-            "has_attachment": 0,
-            "has_phish_link": 0,
-            "has_malware_link": 0,
-            "url_count": int(np.random.choice([0, 1], p=[0.7, 0.3])),
-            "label": "Legitimate"
-        })
+    df_seven = df_seven.assign(formatted=seven_texts)
 
-    # 2. Spam Emails
-    spam_templates = [
-        "From: promo@win-big-lottery.com\nSubject: CONGRATULATIONS! You won $10,000!\n\nClaim your cash prize now by visiting http://win-big-today.net/claim. 100% free cash bonus winner!",
-        "From: deals@megasoft-discounts.top\nSubject: Special discount: 90% off all software licenses\n\nSpecial discount: Get 90% off all software licenses today only! Click here to order.",
-        "From: offers@crypto-wealth-income.biz\nSubject: Earn passive income from home easily\n\nEarn passive income from home easily with no initial investment required. Sign up today and get free tokens!",
-        "From: luxury@vip-watches-outlet.cam\nSubject: Unbelievable deal on luxury watches and gadgets\n\nUnbelievable deal on luxury watches and gadgets! Limited stock remaining, order now for exclusive savings.",
-        "From: rewards@survey-bonus-giftcards.click\nSubject: Free gift card bonus available\n\nFree gift card bonus available for selected participants. Click the link to claim your reward instantly.",
-        "From: casino@vegas-jackpot-spins.top\nSubject: Claim 500 Free Spins & Double Deposit\n\nExclusive casino offer: Claim 500 free spins and double deposit cash bonus now."
+    naz_texts = [
+        _format_raw_email(s, subj, b)
+        for s, subj, b in zip(
+            df_naz["sender"].fillna(""),
+            df_naz["subject"].fillna(""),
+            df_naz["body"].fillna(""),
+        )
     ]
-    for _ in range(samples_per_cat):
-        t = np.random.choice(spam_templates)
-        data.append({
-            "text": t,
-            "urgency_score": float(np.random.uniform(0.1, 0.35)),
-            "mismatch": 0,
-            "suspicious_sender": int(np.random.choice([0, 1], p=[0.4, 0.6])),
-            "has_attachment": 0,
-            "has_phish_link": 0,
-            "has_malware_link": 0,
-            "url_count": int(np.random.choice([1, 2], p=[0.6, 0.4])),
-            "label": "Spam"
-        })
+    df_naz = df_naz.assign(formatted=naz_texts)
 
-    # 3. Phishing Emails
-    phish_templates = [
-        "From: security@paypal-alert-security.net\nReply-To: attacker@hacker.io\nSubject: Immediate Action Required: Account Suspended\n\nYour PayPal account has been locked due to unauthorized activity. Verify immediately at http://192.168.1.99/login to restore access.",
-        "From: support@microsoft-365.com\nSubject: Urgent: Password Expiration Notice\n\nYour Microsoft 365 password will expire in 2 hours. Update your credentials at https://bit.ly/ms365-reset-credentials.",
-        "From: security-dept@suspicious-domain.com\nReply-To: attacker@external-server.com\nSubject: Immediate Account Action Required\n\nDear Customer, your account is scheduled for deactivation due to suspicious logins. Click here to prevent closure: https://amazon.com.billing-update.click/checkout",
-        "From: alert@chase-bank-verify.top\nSubject: Security Alert: Unauthorized login attempt detected\n\nAction Required: Security alert for your Chase banking account. Please click here to restore account access and verify identity.",
-        "From: account-security@appleid-verify.click\nSubject: Apple ID Locked Notice\n\nPassword Reset Notice: Unusual login detected from an unknown device. Update your credentials now at http://app1e-id-verification-account.xyz/login.",
-        "From: billing-update@credit-card-verify.net\nSubject: Immediate action needed: Confirm credit card details\n\nImmediate action needed: Confirm your credit card verification details to unblock pending transactions."
-    ]
-    for _ in range(samples_per_cat):
-        t = np.random.choice(phish_templates)
-        data.append({
-            "text": t,
-            "urgency_score": float(np.random.uniform(0.6, 1.0)),
-            "mismatch": int(np.random.choice([0, 1], p=[0.3, 0.7])),
-            "suspicious_sender": 1,
-            "has_attachment": 0,
-            "has_phish_link": 1,
-            "has_malware_link": 0,
-            "url_count": int(np.random.choice([1, 2, 3], p=[0.6, 0.3, 0.1])),
-            "label": "Phishing"
-        })
+    # 1. Malware: genuine real emails containing executable/malware/attachment indicators
+    seven_bad = df_seven[df_seven["label"] == 1]["formatted"]
+    pe_bad = df_pe[df_pe["Email Type"] == "Phishing Email"]["Email Text"].astype(str).str[:3500]
+    naz_all = df_naz["formatted"]
 
-    # 4. Malware Emails
-    malware_templates = [
-        "From: billing@vendor-corp.com\nSubject: Overdue Invoice Payment\nAttachment: Invoice_October_2026.pdf.exe\n\nPlease find the attached invoice executable file invoice_statement.pdf.exe for full breakdown.",
-        "From: logistics@dhl-tracking-delivery.info\nSubject: Urgent shipping notification: package delivery failed\n\nUrgent shipping notification: package delivery failed. Run update_installer.exe to reschedule delivery.",
-        "From: hr-dept@corporate-payroll-portal.net\nSubject: Payroll update document attached: bonus_details.zip\n\nPayroll update document attached: bonus_details.zip. Execute macro to view earnings report.",
-        "From: sysadmin@urgent-system-patch.xyz\nSubject: Security update patch required immediately for system stability\n\nCritical security update patch required immediately for system stability. Download security_patch.exe.",
-        "From: accounts@document-scanner-service.top\nSubject: Attached scan document: document_scan_invoice.vbs\n\nAttached scan document: document_scan_invoice.vbs. Open to view your billing receipt."
-    ]
-    for _ in range(samples_per_cat):
-        t = np.random.choice(malware_templates)
-        data.append({
-            "text": t,
-            "urgency_score": float(np.random.uniform(0.4, 0.9)),
-            "mismatch": int(np.random.choice([0, 1], p=[0.7, 0.3])),
-            "suspicious_sender": int(np.random.choice([0, 1], p=[0.5, 0.5])),
-            "has_attachment": 1,
-            "has_phish_link": 0,
-            "has_malware_link": int(np.random.choice([0, 1], p=[0.7, 0.3])),
-            "url_count": int(np.random.choice([0, 1], p=[0.6, 0.4])),
-            "label": "Malware"
-        })
+    malware_candidates = pd.concat([
+        naz_all[naz_all.str.contains(MALWARE_EMAIL_PATTERN, regex=True, na=False)],
+        seven_bad[seven_bad.str.contains(MALWARE_EMAIL_PATTERN, regex=True, na=False)],
+        pe_bad[pe_bad.str.contains(MALWARE_EMAIL_PATTERN, regex=True, na=False)],
+    ], ignore_index=True)
 
-    df = pd.DataFrame(data).sample(frac=1.0, random_state=42).reset_index(drop=True)
-    return df
+    seen_keys = set()
+    malware_texts: List[str] = []
+    for txt in malware_candidates:
+        key = re.sub(r"\s+", " ", txt[:120].lower()).strip()
+        if key not in seen_keys and len(txt.strip()) > 20:
+            seen_keys.add(key)
+            malware_texts.append(txt)
 
-def save_datasets():
-    os.makedirs(DATA_DIR, exist_ok=True)
-    df_url = generate_phishing_url_dataset()
-    url_path = os.path.join(DATA_DIR, "phishing_url_dataset.csv")
+    # 2. Phishing: remaining Nazario phishing corpus (up to 1,500)
+    naz_phish = naz_all[~naz_all.str.contains(MALWARE_EMAIL_PATTERN, regex=True, na=False)]
+    naz_phish = naz_phish[naz_phish.str.len() > 30].drop_duplicates()
+    phishing_texts = naz_phish.sample(n=min(1500, len(naz_phish)), random_state=RANDOM_STATE).tolist()
+
+    # 3. Spam: non-malware spam from seven_phish_eval + Deysi/spam-detection-dataset (2,000 total)
+    seven_spam_pool = seven_bad[~seven_bad.str.contains(MALWARE_EMAIL_PATTERN, regex=True, na=False)]
+    seven_spam_pool = seven_spam_pool[seven_spam_pool.str.len() > 30].drop_duplicates()
+    deysi_spam_pool = (
+        df_spam[df_spam["label"] == "spam"]["text"]
+        .astype(str)
+        .str.slice(0, 3500)
+        .drop_duplicates()
+    )
+    spam_texts = (
+        seven_spam_pool.sample(n=min(1200, len(seven_spam_pool)), random_state=RANDOM_STATE).tolist()
+        + deysi_spam_pool.sample(n=min(800, len(deysi_spam_pool)), random_state=RANDOM_STATE).tolist()
+    )
+
+    # 4. Legitimate: real ham emails from seven_phish_eval (2,000 total)
+    legit_pool = df_seven[df_seven["label"] == 0]["formatted"]
+    legit_pool = legit_pool[legit_pool.str.len() > 30].drop_duplicates()
+    legit_texts = legit_pool.sample(n=min(2000, len(legit_pool)), random_state=RANDOM_STATE).tolist()
+
+    labeled_pairs = (
+        [(t, "Legitimate") for t in legit_texts]
+        + [(t, "Spam") for t in spam_texts]
+        + [(t, "Phishing") for t in phishing_texts]
+        + [(t, "Malware") for t in malware_texts]
+    )
+
+    rows = [_extract_email_row(t, lbl) for t, lbl in labeled_pairs]
+    df_out = pd.DataFrame(rows).sample(frac=1.0, random_state=RANDOM_STATE).reset_index(drop=True)
+    return df_out
+
+
+def save_datasets() -> None:
+    ensure_raw_datasets()
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("Extracting features from real URL datasets (medium-sized)...")
+    df_url = build_real_url_dataset(target_per_class=6000)
+    url_path = DATA_DIR / "phishing_url_dataset.csv"
     df_url.to_csv(url_path, index=False)
-    print(f"Saved URL Phishing dataset to {url_path} ({len(df_url)} rows)")
+    print(f"Saved real URL Phishing dataset to {url_path} ({len(df_url)} rows)")
+    print(df_url["label"].value_counts().to_dict())
 
-    df_email = generate_email_dataset()
-    email_path = os.path.join(DATA_DIR, "email_dataset.csv")
+    print("Extracting features from real Email datasets (medium-sized)...")
+    df_email = build_real_email_dataset()
+    email_path = DATA_DIR / "email_dataset.csv"
     df_email.to_csv(email_path, index=False)
-    print(f"Saved Email dataset to {email_path} ({len(df_email)} rows)")
+    print(f"Saved real Email dataset to {email_path} ({len(df_email)} rows)")
+    print(df_email["label"].value_counts().to_dict())
+
 
 if __name__ == "__main__":
     save_datasets()

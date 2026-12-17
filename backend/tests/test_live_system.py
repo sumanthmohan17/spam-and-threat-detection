@@ -21,11 +21,11 @@ def test_live_brand_vault():
         assert expected in brands
 
 @pytest.mark.parametrize("label,url,text,phash,expected_verdict,expected_risk", [
-    ("PayPal Raw IP", "http://192.168.1.50/paypal-verify/login.php", "Urgent: Verify your PayPal account password immediately.", "8f0f0f0f0f0f0f0f", "PHISHING", "CRITICAL"),
-    ("Apple Typosquat", "http://app1e-id-verification-account.xyz/login", "Security Alert: Apple ID locked due to unauthorized login.", "aaaa5555aaaa5555", "PHISHING", "CRITICAL"),
-    ("Amazon Deceptive", "https://amazon.com.billing-update.click/checkout", "Urgent: Amazon Prime payment method update required.", "00ff00ff00ff00ff", "PHISHING", "CRITICAL"),
-    ("Microsoft Harvest", "https://login-microsoft365-verify.auth-update.com", "Action Required: Your Outlook mailbox is expiring.", "a5a5a5a55a5a5a5a", "PHISHING", "CRITICAL"),
-    ("Chase Bank Spoof", "http://chase-bank-security-verify.top/signin", "Verify your Chase banking credentials to unlock card.", "cc33cc33cc33cc33", "PHISHING", "CRITICAL"),
+    ("PayPal Raw IP", "http://192.168.1.50/paypal-verify/login.php", "Urgent: Verify your PayPal account password immediately.", "b865c79ecac39c41", "PHISHING", "CRITICAL"),
+    ("Apple Typosquat", "http://app1e-id-verification-account.xyz/login", "Security Alert: Apple ID locked due to unauthorized login.", "b4c6c3399e316996", "PHISHING", "CRITICAL"),
+    ("Amazon Deceptive", "https://amazon.com.billing-update.click/checkout", "Urgent: Amazon Prime payment method update required.", "af207acaab342eca", "PHISHING", "CRITICAL"),
+    ("Microsoft Harvest", "https://login-microsoft365-verify.auth-update.com", "Action Required: Your Outlook mailbox is expiring.", "994c19b3e64c19bb", "PHISHING", "CRITICAL"),
+    ("Chase Bank Spoof", "http://chase-bank-security-verify.top/signin", "Verify your Chase banking credentials to unlock card.", "fac5a1ca9e188e3c", "PHISHING", "CRITICAL"),
     ("GitHub Legitimate", "https://github.com/torvalds/linux", "Linux kernel source tree repository.", None, "SAFE", "SAFE"),
     ("Amazon India Legitimate", "https://www.amazon.in/", "", None, "SAFE", "SAFE"),
     ("YouTube Legitimate", "https://www.youtube.com/", "", None, "SAFE", "SAFE"),

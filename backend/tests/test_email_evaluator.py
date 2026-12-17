@@ -55,3 +55,15 @@ def test_evaluate_email_unrelated_domain_no_spoof():
     assert s_ver["is_whitelisted"] is False
     assert s_ver["brand_spoofing_anomaly"] is False
 
+
+def test_evaluate_official_subdomain_whitelisted_and_unlock_not_panic():
+    raw_text = "Your Meta Account can unlock convenient login using a passkey."
+    sender = '"Meta" <noreply@email.meta.com>'
+    telemetry = evaluate_email_content_and_headers(raw_text, sender, [])
+
+    assert telemetry["sender_verification"]["domain"] == "email.meta.com"
+    assert telemetry["sender_verification"]["is_whitelisted"] is True
+    assert telemetry["sender_verification"]["brand_spoofing_anomaly"] is False
+    assert telemetry["text_analysis"]["has_urgency_phrases"] is False
+
+

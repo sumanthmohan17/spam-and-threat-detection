@@ -179,9 +179,11 @@ class PhishingEnsembleClassifier:
             structural_risk = min(structural_risk, 0.08)
 
         # Module 1 Machine Learning Ensemble (Random Forest + XGBoost on URL Structural & Visual Features)
-        url_len = int(url_features.get("url_length", len(url_features.get("url", ""))))
-        domain_len = int(url_features.get("domain_length", len(url_features.get("domain", ""))))
-        is_https_val = int(1 if url_features.get("is_https") or str(url_features.get("url", "")).startswith("https") else 0)
+        url_str = str(url_features.get("url", ""))
+        url_len = int(url_features.get("url_length", len(url_str)))
+        domain_str = str(url_features.get("domain", ""))
+        domain_len = int(url_features.get("domain_length", len(domain_str)))
+        is_https_val = int(1 if url_features.get("is_https") or url_str.startswith("https") else 0)
         uses_ip_val = int(uses_ip)
         subdomain_cnt = int(subdomain_count)
         is_shortened_val = int(is_shortened)
@@ -189,22 +191,50 @@ class PhishingEnsembleClassifier:
         entropy_val = float(entropy)
         spec_char_cnt = int(url_features.get("special_char_count", 0))
         path_dep = int(url_features.get("path_depth", 0))
-        is_imper_val = int(visual_impersonation and not is_legitimate_authority)
+        is_imper_val = int((visual_impersonation or is_brand_spoofed) and not is_legitimate_authority)
+        ul_safe = max(len(url_str), 1)
+        digit_cnt = int(url_features.get("digit_count", sum(c.isdigit() for c in url_str)))
+        letter_cnt = sum(c.isalpha() for c in url_str)
 
-        import pandas as pd
-        feature_df = pd.DataFrame([{
+        all_feature_values = {
             "url_length": url_len,
             "domain_length": domain_len,
             "is_https": is_https_val,
             "uses_ip": uses_ip_val,
             "subdomain_count": subdomain_cnt,
             "is_shortened": is_shortened_val,
+            "is_high_risk_tld": int(is_high_risk_tld),
             "hyphen_count": hyphen_cnt,
             "entropy": entropy_val,
+            "domain_entropy": float(url_features.get("domain_entropy", 0.0)),
             "special_char_count": spec_char_cnt,
             "path_depth": path_dep,
-            "is_impersonation_detected": is_imper_val
-        }])
+            "is_impersonation_detected": is_imper_val,
+            "is_typosquatted": int(is_typosquatted),
+            "is_subdomain_nested": int(is_subdomain_nested),
+            "suspicious_keyword_count": int(kw_count),
+            "has_at_symbol": int(has_at_symbol),
+            "has_encoded_query": int(url_features.get("has_encoded_query", 0)),
+            "has_exec_extension": int(url_features.get("has_exec_extension", 0)),
+            "digit_count": digit_cnt,
+            "digit_ratio": float(url_features.get("digit_ratio", round(digit_cnt / ul_safe, 4))),
+            "letter_ratio": float(url_features.get("letter_ratio", round(letter_cnt / ul_safe, 4))),
+            "dot_count": int(url_features.get("dot_count", url_str.count('.'))),
+            "slash_count": int(url_features.get("slash_count", url_str.count('/'))),
+            "query_length": int(url_features.get("query_length", 0)),
+            "tld_length": int(url_features.get("tld_length", len(str(url_features.get("tld", ""))))),
+            "has_www": int(url_features.get("has_www", 0)),
+            "is_free_host": int(url_features.get("is_free_host", 0)),
+            "is_high_authority": int(is_official or is_high_auth),
+        }
+
+        import pandas as pd
+        expected_cols = list(getattr(self.rf_model, "feature_names_in_", [])) or [
+            "url_length", "domain_length", "is_https", "uses_ip", "subdomain_count",
+            "is_shortened", "hyphen_count", "entropy", "special_char_count",
+            "path_depth", "is_impersonation_detected"
+        ]
+        feature_df = pd.DataFrame([{col: all_feature_values.get(col, 0) for col in expected_cols}])
 
         rf_prob = structural_risk
         xgb_prob = structural_risk
@@ -227,6 +257,23 @@ class PhishingEnsembleClassifier:
             fused_structural = max(fused_structural, structural_risk)
         if is_legitimate_authority:
             fused_structural = min(fused_structural, 0.03)
+        else:
+            # Established, SSL-verified, non-free-host domains (>= 2 years old) with zero threat flags
+            # should not be flipped to PHISHING by borderline lexical path noise (e.g. '/login-next').
+            is_free_host = bool(url_features.get("is_free_host", 0))
+            is_established_clean = bool(
+                age_in_days is not None and age_in_days >= 730 and
+                has_ssl and not is_self_signed and not is_new_cert and
+                not is_free_host and not is_shortened and not uses_ip and
+                not is_brand_spoofed and not is_typosquatted and not is_subdomain_nested and
+                not is_high_risk_tld and not has_at_symbol and
+                not url_features.get("has_exec_extension") and
+                not visual_impersonation and
+                text_signals.get("risk_score", 0) < 40 and
+                structural_risk < 0.20
+            )
+            if is_established_clean:
+                fused_structural = min(fused_structural, 0.22)
 
         phishing_prob = round(float(np.clip(fused_structural, 0.02, 0.99)), 4)
         is_phishing = bool(phishing_prob >= 0.50)

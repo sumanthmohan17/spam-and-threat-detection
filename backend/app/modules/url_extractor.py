@@ -15,6 +15,13 @@ HIGH_RISK_TLDS = {
     "online", "tech", "icu", "website", "shop", "cfd", "vip", "fit", "rest", "cam"
 }
 
+FREE_HOSTING_SUFFIXES = (
+    "firebaseapp.com", "web.app", "weeblysite.com", "000webhostapp.com",
+    "blogspot.com", "herokuapp.com", "vercel.app", "netlify.app", "pages.dev",
+    "duckdns.org", "ngrok.io", "xsph.ru", "lima-city.de", "wixsite.com",
+    "godaddysites.com", "workers.dev", "repl.co", "glitch.me"
+)
+
 OFFICIAL_BRAND_DOMAINS = {
     "paypal": ["paypal.com", "paypal.me", "paypal-community.com"],
     "microsoft": ["microsoft.com", "office.com", "live.com", "outlook.com", "azure.com", "office365.com", "msn.com", "windows.com", "bing.com", "microsoftonline.com", "sharepoint.com", "onedrive.com", "teams.microsoft.com", "xbox.com"],
@@ -52,7 +59,8 @@ OFFICIAL_BRAND_DOMAINS = {
     "dhl": ["dhl.com", "dhl.de", "dhl-express.com"],
     "fedex": ["fedex.com"],
     "ups": ["ups.com"],
-    "usps": ["usps.com"]
+    "usps": ["usps.com"],
+    "nptel": ["nptel.ac.in", "nptel.iitm.ac.in", "iitm.ac.in"]
 }
 
 HIGH_AUTHORITY_LEGITIMATE_DOMAINS = {
@@ -63,7 +71,8 @@ HIGH_AUTHORITY_LEGITIMATE_DOMAINS = {
     "yahoo.com", "bbc.com", "cnn.com", "nytimes.com", "medium.com", "dropbox.com",
     "twitch.tv", "pinterest.com", "quora.com", "imdb.com", "wordpress.org",
     "adobe.com", "salesforce.com", "ebay.com", "shopify.com", "craigslist.org",
-    "espn.com", "weather.com", "archive.org", "duckduckgo.com"
+    "espn.com", "weather.com", "archive.org", "duckduckgo.com",
+    "nptel.ac.in", "nptel.iitm.ac.in", "iitm.ac.in", "iitkgp.ac.in", "swayam.gov.in"
 }
 
 HIGH_AUTHORITY_LEGITIMATE_SLDS = {
@@ -231,7 +240,11 @@ def extract_url_features(url: str) -> Dict[str, Any]:
     tld = extracted.suffix.lower() if extracted.suffix else ""
 
     hostname = parsed.netloc.split(':')[0]
-    has_custom_port = 1 if parsed.port and parsed.port not in [80, 443] else 0
+    try:
+        port_num = parsed.port
+    except ValueError:
+        port_num = None
+    has_custom_port = 1 if port_num and port_num not in [80, 443] else 0
     uses_ip = 1 if is_ip_address(hostname) else 0
 
     is_shortened = 1 if domain.lower() in KNOWN_SHORTENERS or hostname.lower() in KNOWN_SHORTENERS else 0
@@ -269,6 +282,15 @@ def extract_url_features(url: str) -> Dict[str, Any]:
         tld in ["gov", "edu", "mil"]
     )
 
+    url_len_safe = max(len(url), 1)
+    digit_count = sum(c.isdigit() for c in url)
+    letter_count = sum(c.isalpha() for c in url)
+    domain_lower = domain.lower()
+    is_free_host = int(
+        any(domain_lower == h or domain_lower.endswith("." + h) for h in FREE_HOSTING_SUFFIXES)
+        or ("ipfs.io/ipfs/" in url_lower)
+    )
+
     return {
         "url": str(url),
         "url_length": int(len(url)),
@@ -280,6 +302,7 @@ def extract_url_features(url: str) -> Dict[str, Any]:
         "is_high_risk_tld": int(is_high_risk_tld),
         "hyphen_count": int(domain.count('-')),
         "entropy": float(calculate_shannon_entropy(url)),
+        "domain_entropy": float(calculate_shannon_entropy(domain_lower)),
         "special_char_count": int(special_chars),
         "path_depth": int(len(path_segments)),
         "is_brand_spoofed": int(1 if brand_res["is_brand_spoofed"] else 0),
@@ -291,6 +314,15 @@ def extract_url_features(url: str) -> Dict[str, Any]:
         "has_custom_port": int(has_custom_port),
         "has_encoded_query": int(has_encoded_query),
         "has_exec_extension": int(has_exec_extension),
+        "digit_count": int(digit_count),
+        "digit_ratio": round(digit_count / url_len_safe, 4),
+        "letter_ratio": round(letter_count / url_len_safe, 4),
+        "dot_count": int(url.count('.')),
+        "slash_count": int(url.count('/')),
+        "query_length": int(len(parsed.query)),
+        "tld_length": int(len(tld)),
+        "has_www": int(1 if subdomain.lower().startswith("www") else 0),
+        "is_free_host": int(is_free_host),
         "is_official_domain": bool(is_official_domain),
         "is_high_authority": bool(is_high_authority),
         "domain": str(domain),

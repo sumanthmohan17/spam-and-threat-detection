@@ -287,3 +287,75 @@ export async function verifyAuthOtp(email, otp, signal = null) {
   return res.data;
 }
 
+/**
+ * 10. Email + Password Authentication - Register New Account
+ */
+export async function registerUser(email, password, rememberMe = true, signal = null) {
+  const res = await axios.post(
+    `${BACKEND_URL}/api/auth/register`,
+    { email, password, remember_me: rememberMe },
+    { signal: signal || undefined }
+  );
+  return res.data;
+}
+
+/**
+ * 10b. Verify Email Code to Complete Sign Up
+ */
+export async function verifyRegistration(email, code, signal = null) {
+  const res = await axios.post(
+    `${BACKEND_URL}/api/auth/verify-registration`,
+    { email, code },
+    { signal: signal || undefined }
+  );
+  return res.data;
+}
+
+/**
+ * 10c. Resend Sign-Up Email Verification Code
+ */
+export async function resendRegistrationVerification(email, signal = null) {
+  const res = await axios.post(
+    `${BACKEND_URL}/api/auth/resend-verification`,
+    { email },
+    { signal: signal || undefined }
+  );
+  return res.data;
+}
+
+/**
+ * 11. Email + Password Authentication - Sign In
+ */
+export async function loginUser(email, password, rememberMe = true, signal = null) {
+  const res = await axios.post(
+    `${BACKEND_URL}/api/auth/login`,
+    { email, password, remember_me: rememberMe },
+    { signal: signal || undefined }
+  );
+  return res.data;
+}
+
+/**
+ * 12. Verify Active Session Token with Backend
+ */
+export async function fetchCurrentUser(token, signal = null) {
+  const res = await axios.get(`${BACKEND_URL}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: signal || undefined,
+  });
+  return res.data;
+}
+
+/**
+ * 13. Revoke Active Session Token on Sign Out
+ */
+export async function logoutUser(token) {
+  if (!token) return { success: true };
+  const res = await axios.post(
+    `${BACKEND_URL}/api/auth/logout`,
+    {},
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  return res.data;
+}
+

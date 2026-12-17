@@ -1,5 +1,8 @@
 import re
+import quopri
 import urllib.parse
+from email import message_from_string
+from email.header import decode_header
 from typing import List, Dict, Any, Optional
 from bs4 import BeautifulSoup
 import tldextract
@@ -35,6 +38,8 @@ KNOWN_BRAND_DOMAINS: Dict[str, List[str]] = {
     "dhl": ["dhl.com"],
     "fedex": ["fedex.com"],
     "usps": ["usps.com"],
+    "nptel": ["nptel.ac.in", "nptel.iitm.ac.in", "iitm.ac.in"],
+    "linkedin": ["linkedin.com", "licdn.com", "linkedinmobileapp.com"],
 }
 
 def compute_text_urgency_panic_metric(email_text: str) -> Dict[str, Any]:
@@ -66,23 +71,25 @@ def compute_text_urgency_panic_metric(email_text: str) -> Dict[str, Any]:
         "congratulations": 25, "cash prize": 25, "earn passive income": 25, "claim now": 20
     }
 
-    matched_panic = [p for p in panic_keywords if p in text_lower]
+    matched_panic = [p for p in panic_keywords if re.search(rf'\b{re.escape(p)}\b', text_lower)]
     panic_score_raw = sum(panic_keywords[p] for p in matched_panic)
 
-    matched_promo = [p for p in promotional_keywords if p in text_lower]
+    matched_promo = [p for p in promotional_keywords if re.search(rf'\b{re.escape(p)}\b', text_lower)]
     promo_score_raw = sum(promotional_keywords[p] for p in matched_promo)
 
     word_counts = Counter(words)
-    repeated_focus = [
-        w for w, cnt in word_counts.items()
-        if cnt >= 2 and any(w in k for k in list(panic_keywords.keys()) + list(promotional_keywords.keys()))
-    ]
+    panic_tokens = {tok for k in panic_keywords for tok in k.split()}
+    promo_tokens = {tok for k in promotional_keywords for tok in k.split()}
+    repeated_panic_focus = [w for w, cnt in word_counts.items() if cnt >= 2 and w in panic_tokens]
+    repeated_promo_focus = [w for w, cnt in word_counts.items() if cnt >= 2 and w in promo_tokens]
+    repeated_focus = list(dict.fromkeys(repeated_panic_focus + repeated_promo_focus))
+
     repeated_instances = sum(cnt for w, cnt in word_counts.items() if cnt >= 2)
     # Calculate true percentage for repetition density (e.g. 15.4%)
     repetition_density = round((repeated_instances / max(total_word_count, 1)) * 100, 1) if total_word_count > 0 else 0.0
 
-    panic_score = min(panic_score_raw + (len(repeated_focus) * 5), 100)
-    promo_score = min(promo_score_raw + (len(repeated_focus) * 5), 100)
+    panic_score = min(panic_score_raw + (len(repeated_panic_focus) * 5 if panic_score_raw > 0 else 0), 100)
+    promo_score = min(promo_score_raw + (len(repeated_promo_focus) * 5 if promo_score_raw > 0 else 0), 100)
     dominant_score = max(panic_score, promo_score)
 
     # Primary verdict gatekeeper based strictly on email body content:
@@ -140,6 +147,8 @@ BRAND_DISPLAY_NAMES = {
     "dhl": "DHL",
     "fedex": "FedEx",
     "usps": "USPS",
+    "nptel": "NPTEL",
+    "linkedin": "LinkedIn",
 }
 
 def extract_domain_from_string(text: str) -> str:
@@ -166,7 +175,10 @@ def extract_domain_from_string(text: str) -> str:
         return cand
     return ""
 
-def extract_link_text_mismatch_matrix(raw_email: str) -> Dict[str, Any]:
+def extract_link_text_mismatch_matrix(
+    raw_email: str,
+    authenticated_sender_domains: Optional[List[str]] = None
+) -> Dict[str, Any]:
     """
     Parses HTML anchor tags using BeautifulSoup and evaluates Link-to-Text identity consistency.
     Compares the visible text string of every link against its actual hidden href target attribute.
@@ -174,6 +186,7 @@ def extract_link_text_mismatch_matrix(raw_email: str) -> Dict[str, Any]:
     or any recognizable brand identity while the hidden href points to an external/unrelated domain,
     flags an immediate identity mismatch anomaly ('Critical Deceptive Link').
     """
+    trusted_sender_domains = [d.lower().strip() for d in (authenticated_sender_domains or []) if d]
     if not raw_email or not isinstance(raw_email, str):
         return {
             "has_mismatch": False,
@@ -248,7 +261,7 @@ def extract_link_text_mismatch_matrix(raw_email: str) -> Dict[str, Any]:
         matched_brand_key = None
         for brand_key, official_domains in KNOWN_BRAND_DOMAINS.items():
             disp_matches = displayed_domain and any(displayed_domain == od or displayed_domain.endswith("." + od) for od in official_domains)
-            text_matches = brand_key in visible_lower
+            text_matches = bool(re.search(rf'\b{re.escape(brand_key)}\b', visible_lower))
             if disp_matches or text_matches:
                 matched_brand_key = brand_key
                 matched_brand_name = BRAND_DISPLAY_NAMES.get(brand_key, brand_key.capitalize())
@@ -278,7 +291,11 @@ def extract_link_text_mismatch_matrix(raw_email: str) -> Dict[str, Any]:
         elif matched_brand_key:
             official_domains = KNOWN_BRAND_DOMAINS[matched_brand_key]
             is_target_legit = any(target_domain == od or target_domain.endswith("." + od) for od in official_domains)
-            if not is_target_legit:
+            is_authenticated_self_link = bool(
+                trusted_sender_domains
+                and any(target_domain == sd or target_domain.endswith("." + sd) for sd in trusted_sender_domains)
+            )
+            if not is_target_legit and not is_authenticated_self_link:
                 is_mismatch = True
                 anomaly_type = "BRAND_NAME_IMPERSONATION"
                 reason = f"Visible link text asserts '{matched_brand_name}' identity, but concealed href routes to unverified domain '{target_domain}'."
@@ -313,15 +330,16 @@ def extract_link_text_mismatch_matrix(raw_email: str) -> Dict[str, Any]:
 
 def extract_links_from_email(email_text: str) -> List[str]:
     """
-    Matches http:// or https:// patterns, www. links, and domain paths inside raw text bodies using regex,
+    Matches http:// or https:// patterns, www. links, and domain paths inside email text bodies using regex,
     as well as extracting actual href attributes from HTML anchor tags using BeautifulSoup.
-    Excludes email addresses and deduplicates URLs while preserving chronological appearance.
+    Excludes email addresses, HTML/CSS tag noise, and static image assets, while deduplicating URLs.
     """
     if not email_text:
         return []
 
-    # 1. Extract hrefs from HTML anchor tags via BeautifulSoup
+    # 1. Extract hrefs from HTML anchor tags and strip non-content tags before plain-text regex
     html_hrefs = []
+    plain_source = email_text
     try:
         soup = BeautifulSoup(email_text, "html.parser")
         for a in soup.find_all("a"):
@@ -329,11 +347,16 @@ def extract_links_from_email(email_text: str) -> List[str]:
             if href and not href.startswith(("mailto:", "tel:", "javascript:", "#")):
                 formatted_h = href if href.startswith(("http://", "https://")) else f"http://{href}"
                 html_hrefs.append(formatted_h)
+        # Strip style/script/img tags before regex scanning so CSS/CDN image URLs aren't treated as clickable links
+        if soup.find(["html", "body", "a", "table", "div", "p", "span", "style", "script", "img"]):
+            for tag in soup(["style", "script", "head"]):
+                tag.decompose()
+            plain_source = soup.get_text(separator=" ", strip=True)
     except Exception:
         pass
 
     # 2. Mask out email addresses so their domains are not falsely extracted as links
-    cleaned_text = re.sub(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', ' ', email_text)
+    cleaned_text = re.sub(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', ' ', plain_source)
 
     # Matches URLs with http(s)://, www., or domain strings with common TLDs (e.g. win-big-today.net/claim)
     url_pattern = r'(?:https?://|www\.)[^\s<>"\'\)\]\}]+|(?:\b[a-zA-Z0-9-]+\.)+(?:com|net|org|xyz|top|click|info|biz|club|online|site|live|shop|me|co|app|dev|io|ly|cc)(?:/[^\s<>"\'\)\]\}]*)?'
@@ -352,6 +375,87 @@ def extract_links_from_email(email_text: str) -> List[str]:
 
 # Alias for backwards compatibility
 extract_urls_from_text = extract_links_from_email
+
+
+def _decode_mime_header_value(value: str) -> str:
+    """Decode RFC2047 encoded-word email headers (e.g. =?utf-8?Q?...?=)."""
+    if not value or "=?" not in value:
+        return value
+    try:
+        parts = decode_header(value)
+        decoded = []
+        for chunk, charset in parts:
+            if isinstance(chunk, bytes):
+                decoded.append(chunk.decode(charset or "utf-8", errors="replace"))
+            else:
+                decoded.append(chunk)
+        return "".join(decoded).strip()
+    except Exception:
+        return value
+
+
+def _extract_decoded_mime_body(raw_email: str, headers: Dict[str, str], fallback_body: str) -> str:
+    """
+    Decode MIME multipart or quoted-printable/base64 bodies from RFC822 emails.
+    Preserves HTML anchor structure so BeautifulSoup link mismatch analysis stays accurate.
+    """
+    is_mime = (
+        "mime-version" in headers
+        or "content-transfer-encoding" in headers
+        or "multipart/" in headers.get("content-type", "").lower()
+    )
+    if is_mime:
+        try:
+            msg = message_from_string(raw_email)
+            text_parts: List[str] = []
+            html_parts: List[str] = []
+            for part in msg.walk():
+                if part.is_multipart():
+                    continue
+                ctype = (part.get_content_type() or "").lower()
+                disp = (part.get("Content-Disposition") or "").lower()
+                if "attachment" in disp:
+                    continue
+                payload = part.get_payload(decode=True)
+                if payload is None:
+                    raw_part = part.get_payload()
+                    decoded_str = raw_part if isinstance(raw_part, str) else str(raw_part)
+                else:
+                    charset = part.get_content_charset() or "utf-8"
+                    decoded_str = payload.decode(charset, errors="replace")
+                if ctype == "text/html":
+                    html_parts.append(decoded_str)
+                elif ctype == "text/plain":
+                    text_parts.append(decoded_str)
+            if html_parts:
+                return "\n".join(html_parts)
+            if text_parts:
+                return "\n".join(text_parts)
+        except Exception:
+            pass
+
+    if headers.get("content-transfer-encoding", "").lower() == "quoted-printable" or "=3D" in fallback_body:
+        try:
+            return quopri.decodestring(fallback_body.encode("utf-8", errors="ignore")).decode("utf-8", errors="replace")
+        except Exception:
+            pass
+    return fallback_body
+
+
+def _html_to_readable_text(body_content: str) -> str:
+    """Strip CSS/HTML boilerplate into clean readable text when body is HTML."""
+    if not body_content or "<" not in body_content:
+        return body_content
+    try:
+        soup = BeautifulSoup(body_content, "html.parser")
+        if not soup.find(["html", "body", "table", "div", "p", "span", "style", "a"]):
+            return body_content
+        for tag in soup(["style", "script", "head"]):
+            tag.decompose()
+        readable = re.sub(r'\s+', ' ', soup.get_text(separator=" ", strip=True)).strip()
+        return readable or body_content
+    except Exception:
+        return body_content
 
 def parse_email_content(raw_email: str) -> Dict[str, Any]:
     """
@@ -380,44 +484,79 @@ def parse_email_content(raw_email: str) -> Dict[str, Any]:
         lines = raw_email.splitlines()
         body_lines = []
         in_headers = True
+        last_header_key = None
 
         for line in lines:
             if in_headers:
                 if not line.strip():
                     in_headers = False
+                    last_header_key = None
                     continue
-                if ":" in line:
+                if line[0] in (" ", "\t") and last_header_key:
+                    headers[last_header_key] = f"{headers[last_header_key]} {line.strip()}".strip()
+                elif ":" in line:
                     key, val = line.split(":", 1)
                     k_clean = key.strip().lower()
-                    if k_clean:
+                    # Treat valid RFC822 header names (alphanumeric/hyphen, and not a URL scheme like http://) as headers
+                    if k_clean and re.match(r'^[a-z0-9-]+$', k_clean) and not val.startswith("//"):
                         headers[k_clean] = val.strip()
+                        last_header_key = k_clean
+                    else:
+                        body_lines.append(line)
+                        last_header_key = None
                 else:
                     body_lines.append(line)
+                    last_header_key = None
             else:
                 body_lines.append(line)
 
-        body_text = "\n".join(body_lines) if body_lines else raw_email
+        raw_body = "\n".join(body_lines) if body_lines else raw_email
+        decoded_body = _extract_decoded_mime_body(raw_email, headers, raw_body)
+        body_text = _html_to_readable_text(decoded_body)
 
         # Extract header fields safely with fallbacks
-        subject = headers.get("subject", "")
-        from_header = headers.get("from", "")
-        reply_to = headers.get("reply-to", "")
+        subject = _decode_mime_header_value(headers.get("subject", ""))
+        from_header = _decode_mime_header_value(headers.get("from", ""))
+        reply_to = _decode_mime_header_value(headers.get("reply-to", ""))
 
-        # Combine subject, all headers, and body text for full threat analysis
-        headers_concat = " ".join(f"{k}: {v}" for k, v in headers.items())
+        # Combine subject, informative headers (excluding verbose crypto/routing headers), and readable body
+        ignored_headers = {
+            "received", "x-received", "received-spf", "delivered-to",
+            "arc-seal", "arc-message-signature", "arc-authentication-results",
+            "dkim-signature", "authentication-results",
+            "x-google-dkim-signature", "x-gm-message-state"
+        }
+        headers_concat = " ".join(
+            f"{k}: {v}" for k, v in headers.items() if k not in ignored_headers
+        )
         full_text = f"{subject} {headers_concat} {body_text}".lower()
 
-        # Calculate urgency score
-        urgency_matches = [kw for kw in URGENCY_KEYWORDS if kw in full_text]
+        # Calculate urgency score using word boundaries (so 'unlock' does not trigger 'lock')
+        urgency_matches = [kw for kw in URGENCY_KEYWORDS if re.search(rf'\b{re.escape(kw)}\b', full_text)]
         urgency_score = min(len(urgency_matches) / 3.0, 1.0)
 
-        # Extract hyperlinks from entire email text (body and headers)
-        extracted_urls = extract_links_from_email(raw_email)
+        # Parse cryptographic email authentication headers (SPF, DKIM, DMARC)
+        auth_header = (
+            headers.get("authentication-results", "")
+            + " " + headers.get("arc-authentication-results", "")
+            + " " + headers.get("received-spf", "")
+        ).lower()
+        spf_pass = bool(re.search(r'\bspf=pass\b', auth_header) or auth_header.strip().startswith("pass"))
+        dkim_pass = bool(re.search(r'\bdkim=pass\b', auth_header))
+        dmarc_pass = bool(re.search(r'\bdmarc=pass\b', auth_header))
+        auth_all_passed = bool(spf_pass and dkim_pass and dmarc_pass)
+
+        # Extract hyperlinks strictly from the decoded email body (never SMTP relay headers)
+        extracted_urls = extract_links_from_email(decoded_body)
 
         # Detect header mismatch & suspicious sender spoofing
         from_reply_mismatch = 0
         if from_header and reply_to and from_header.lower() != reply_to.lower():
-            from_reply_mismatch = 1
+            from_reg = extract_domain_from_string(from_header.split("@")[-1]) if "@" in from_header else ""
+            reply_reg = extract_domain_from_string(reply_to.split("@")[-1]) if "@" in reply_to else ""
+            same_org_domain = bool(from_reg and reply_reg and from_reg == reply_reg and from_reg not in FREE_EMAIL_DOMAINS)
+            if not same_org_domain:
+                from_reply_mismatch = 1
 
         # Suspicious sender check
         from_lower = from_header.lower()
@@ -431,9 +570,16 @@ def parse_email_content(raw_email: str) -> Dict[str, Any]:
         ]
         HIGH_RISK_SENDER_TLDS = ["xyz", "top", "click", "work", "cfd", "buzz", "cam", "fit", "rest"]
 
-        brand_in_header_or_subject = any(b in full_text for b in BRAND_KEYWORDS)
+        brand_check_text = f"{subject} {from_header} {reply_to} {body_text}".lower()
+        brand_in_header_or_subject = any(b in brand_check_text for b in BRAND_KEYWORDS)
         is_free_email_sender = sender_domain in FREE_EMAIL_DOMAINS
         sender_tld = sender_domain.split('.')[-1].lower() if '.' in sender_domain else ""
+        sender_reg_domain = extract_domain_from_string(sender_domain) if sender_domain else ""
+        is_known_official_sender = any(
+            sender_reg_domain == od or sender_domain.endswith("." + od)
+            for ods in KNOWN_BRAND_DOMAINS.values()
+            for od in ods
+        ) if sender_domain else False
 
         suspicious_sender_domain = 0
         # Explicit check for suspicious sender domains or keywords
@@ -441,6 +587,8 @@ def parse_email_content(raw_email: str) -> Dict[str, Any]:
             suspicious_sender_domain = 1
         elif sender_tld in HIGH_RISK_SENDER_TLDS:
             suspicious_sender_domain = 1
+        elif is_known_official_sender:
+            suspicious_sender_domain = 0
         elif brand_in_header_or_subject and is_free_email_sender:
             suspicious_sender_domain = 1
         elif brand_in_header_or_subject and sender_domain and not any(b in sender_domain for b in BRAND_KEYWORDS):
@@ -460,8 +608,24 @@ def parse_email_content(raw_email: str) -> Dict[str, Any]:
         # Compute specific Text Urgency & Panic Metric
         urgency_and_panic_metric = compute_text_urgency_panic_metric(full_text)
 
-        # Compute Link-to-Text Mismatch Matrix via BeautifulSoup
-        link_mismatch_matrix = extract_link_text_mismatch_matrix(raw_email)
+        # Compute Link-to-Text Mismatch Matrix via BeautifulSoup on decoded body
+        authenticated_sender_domains = []
+        if auth_all_passed and is_known_official_sender and from_reply_mismatch == 0:
+            for ods in KNOWN_BRAND_DOMAINS.values():
+                if any(sender_reg_domain == od or sender_domain.endswith("." + od) for od in ods):
+                    authenticated_sender_domains = ods
+                    break
+            if not authenticated_sender_domains and sender_reg_domain:
+                authenticated_sender_domains = [sender_reg_domain]
+
+        link_mismatch_matrix = extract_link_text_mismatch_matrix(
+            decoded_body,
+            authenticated_sender_domains=authenticated_sender_domains
+        )
+
+        is_officially_authenticated = bool(
+            auth_all_passed and is_known_official_sender and from_reply_mismatch == 0 and suspicious_sender_domain == 0
+        )
 
         return {
             "headers": headers,
@@ -477,6 +641,13 @@ def parse_email_content(raw_email: str) -> Dict[str, Any]:
             "suspicious_sender_domain": suspicious_sender_domain,
             "has_suspicious_attachment": has_suspicious_attachment,
             "sender_domain": sender_domain,
+            "auth_verification": {
+                "spf_pass": spf_pass,
+                "dkim_pass": dkim_pass,
+                "dmarc_pass": dmarc_pass,
+                "all_passed": auth_all_passed
+            },
+            "is_officially_authenticated": is_officially_authenticated,
             "urgency_and_panic_metric": urgency_and_panic_metric,
             "primary_text_verdict": urgency_and_panic_metric["primary_verdict"],
             "link_mismatch_matrix": link_mismatch_matrix,

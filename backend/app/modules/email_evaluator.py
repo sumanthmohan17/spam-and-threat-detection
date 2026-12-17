@@ -10,40 +10,39 @@ def evaluate_email_content_and_headers(raw_email_text: str, sender_email: str, e
     email_lower = (raw_email_text or "").lower()
     sender_lower = (sender_email or "").lower()
     
-    # 1. HEURISTIC WORD CHECKERS
+    # 1. HEURISTIC WORD CHECKERS (word-boundary matched to avoid 'unlock' matching 'lock')
     urgency_indicators = ["urgent", "immediate action", "suspended", "expire", "unauthorized", "restrict", "within 24 hours", "lock"]
     credential_indicators = ["password", "credential", "login", "verify your id", "ssn", "passcode", "security phrase"]
-    
-    matched_urgency = [word for word in urgency_indicators if word in email_lower]
-    matched_credentials = [word for word in credential_indicators if word in email_lower]
-    
+
+    matched_urgency = [word for word in urgency_indicators if re.search(rf'\b{re.escape(word)}\b', email_lower)]
+    matched_credentials = [word for word in credential_indicators if re.search(rf'\b{re.escape(word)}\b', email_lower)]
+
     # Calculate text risk baseline
     has_urgency = len(matched_urgency) > 0
     asks_for_creds = len(matched_credentials) > 0
-    
+
     # 2. SENDER IDENTITY SPOOF CHECK
     # (Extract the core domain from the sender email string)
     sender_domain = sender_lower.split('@')[-1] if '@' in sender_lower else sender_lower
     sender_domain = sender_domain.strip().replace("www.", "").rstrip(">").strip()
-    
-    # Cross-verify using your pre-loaded CSV Allowlist data structure
-    # (Assumes WHITELISTED_DOMAINS set from your legitimate_domains.csv is loaded)
+
+    # Cross-verify against CSV Allowlist (supporting exact domain AND official subdomains like email.meta.com)
     is_sender_officially_legit = False
-    
-    # Basic check against your loaded allowlist set
     try:
         from backend.app.main import WHITELISTED_DOMAINS
-        if sender_domain in WHITELISTED_DOMAINS:
+        if sender_domain in WHITELISTED_DOMAINS or any(sender_domain.endswith("." + d) for d in WHITELISTED_DOMAINS):
             is_sender_officially_legit = True
     except Exception:
-        # Fallback placeholder check if variables are scoped elsewhere
-        if "microsoft.com" in sender_domain or "paypal.com" in sender_domain:
+        if (
+            sender_domain in ("microsoft.com", "paypal.com", "meta.com")
+            or sender_domain.endswith((".microsoft.com", ".paypal.com", ".meta.com"))
+        ):
             is_sender_officially_legit = True
 
     # Detect high-risk lookalike domains (e.g., sender says "microsoft-365.com" but isn't on the safe list)
     brand_spoof_detected = False
     if not is_sender_officially_legit:
-        known_brands = ["microsoft", "paypal", "chase", "apple", "netflix", "google", "amazon", "wellsfargo", "bankofamerica", "binance", "coinbase"]
+        known_brands = ["microsoft", "paypal", "chase", "apple", "netflix", "google", "amazon", "wellsfargo", "bankofamerica", "binance", "coinbase", "meta", "facebook"]
         for brand in known_brands:
             if brand in sender_domain:
                 brand_spoof_detected = True # Brand keyword matches, but it failed the trusted CSV allowlist validation

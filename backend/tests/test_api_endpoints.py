@@ -27,7 +27,7 @@ def test_analyze_url_phishing():
     payload = {
         "url": "http://192.168.1.50/paypal-login/verify.php",
         "page_text": "Urgent password reset required immediately.",
-        "phash_hex": "8f0f0f0f0f0f0f0f"
+        "phash_hex": "b865c79ecac39c41"
     }
     response = client.post("/api/analyze-url", json=payload)
     assert response.status_code == 200
@@ -99,4 +99,63 @@ def test_analyze_email_missing_headers_clean_response():
     assert "parsed_headers" in data
     assert "embedded_urls_scanned" in data
     assert "explanation" in data
+
+
+def test_analyze_official_meta_email_legitimate():
+    payload = {
+        "raw_email": """Authentication-Results: mx.google.com;
+       dkim=pass header.i=@email.meta.com header.s=s2048-2022-q3 header.b=abc;
+       spf=pass smtp.mailfrom=noreply@email.meta.com;
+       dmarc=pass header.from=email.meta.com
+From: "Meta" <noreply@email.meta.com>
+Reply-To: noreply <noreply@account.meta.com>
+Subject: We updated you to a Meta Account on Facebook
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/html; charset="UTF-8"
+
+<html><body>
+<p>Your Meta Account is here. Unlock convenient login and manage settings.</p>
+<a href=3D"https://www.meta.com/account/">Discover Meta Accounts</a>
+</body></html>
+"""
+    }
+    response = client.post("/api/analyze-email", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["email_category"] == "LEGITIMATE SAFE"
+    assert data["primary_text_verdict"] == "LEGITIMATE SAFE"
+    assert data["probabilities"]["Legitimate"] >= 0.85
+    assert data["has_malicious_link"] is False
+    assert data["email_telemetry"]["sender_verification"]["is_whitelisted"] is True
+    assert data["email_telemetry"]["sender_verification"]["brand_spoofing_anomaly"] is False
+
+
+def test_analyze_official_linkedin_job_alert_legitimate():
+    payload = {
+        "raw_email": """Authentication-Results: mx.google.com;
+       dkim=pass header.i=@linkedin.com header.s=d2048-202308-00 header.b=abc;
+       spf=pass smtp.mailfrom=bounce@bounce.linkedin.com;
+       dmarc=pass header.from=linkedin.com
+From: LinkedIn <jobs-noreply@linkedin.com>
+Subject: New jobs similar to Java Backend developer at CGI
+MIME-Version: 1.0
+Content-Type: text/html; charset="UTF-8"
+
+<html><body>
+<p>Jobs similar to Java Backend developer at CGI</p>
+<a href="https://www.linkedin.com/comm/jobs/view/4460986436/">Software Engineer - Java Apple · Bengaluru</a>
+</body></html>
+"""
+    }
+    response = client.post("/api/analyze-email", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["email_category"] == "LEGITIMATE SAFE"
+    assert data["primary_text_verdict"] == "LEGITIMATE SAFE"
+    assert data["has_deceptive_link"] is False
+    assert data["has_malicious_link"] is False
+    assert data["probabilities"]["Legitimate"] >= 0.90
+    assert data["explanation"]["recommended_action"] == "SAFE TO PROCEED"
+
 

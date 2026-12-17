@@ -103,3 +103,20 @@ async def test_virustotal_total_flags_aggregation():
     assert total_flags == 5
 
 
+def test_established_clean_domain_login_path_not_false_positive():
+    feats = extract_url_features("https://dashboard.render.com/login-next")
+    visual_res = {"is_impersonation_detected": False, "is_authentic_brand": False}
+    domain_age = {"age_in_days": 10303, "is_nrd": False, "risk_level": "SAFE"}
+    ssl_cert = {"has_ssl": True, "cert_age_in_days": 43, "is_newly_minted": False, "is_self_signed": False}
+
+    pred = phishing_classifier.predict(feats, visual_res, "", domain_age, ssl_cert)
+    assert pred["verdict"] == "SAFE"
+    assert pred["phishing_probability"] < 0.30
+
+    # Ensure free-hosting login trap is NOT suppressed even if parent domain is old
+    free_feats = extract_url_features("https://service-mitld-8841.firebaseapp.com/login?token=abc")
+    free_pred = phishing_classifier.predict(free_feats, visual_res, "", domain_age, ssl_cert)
+    assert free_pred["verdict"] == "PHISHING"
+
+
+

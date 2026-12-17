@@ -117,3 +117,47 @@ class OtpVerifyResponse(BaseModel):
     email: Optional[str] = None
     role: str = "Security Analyst"
 
+
+# ==========================================
+# Email + Password Authentication Schemas
+# ==========================================
+
+class AuthRegisterRequest(BaseModel):
+    email: str = Field(..., description="User email address")
+    password: str = Field(..., description="User password (min 6 characters)")
+    remember_me: bool = Field(default=True, description="Extend session lifetime")
+
+class AuthLoginRequest(BaseModel):
+    email: str = Field(..., description="Registered email address")
+    password: str = Field(..., description="Account password")
+    remember_me: bool = Field(default=True, description="Extend session lifetime")
+
+class AuthSessionResponse(BaseModel):
+    success: bool = True
+    message: str
+    requires_verification: bool = False
+    auth_token: Optional[str] = None
+    email: Optional[str] = None
+    role: str = "Security Analyst"
+    expires_in_seconds: Optional[int] = None
+
+class AuthVerifyRegistrationRequest(BaseModel):
+    email: str = Field(..., description="Pending registration email address")
+    code: str = Field(..., description="6-digit verification code from email")
+
+class AuthResendVerificationRequest(BaseModel):
+    email: str = Field(..., description="Pending registration email address")
+
+class AuthUserResponse(BaseModel):
+    success: bool = True
+    authenticated: bool
+    user_id: Optional[int] = None
+    email: Optional[str] = None
+    role: str = "Security Analyst"
+    created_at: Optional[float] = None
+    session_expires_at: Optional[float] = None
+
+class AuthLogoutResponse(BaseModel):
+    success: bool = True
+    message: str
+

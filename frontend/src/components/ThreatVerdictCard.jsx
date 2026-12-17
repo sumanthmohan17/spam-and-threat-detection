@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ShieldAlert, ShieldCheck, AlertTriangle, Zap, Server, Compass, Hash, Eye, Globe, Clock, Lock, AlertCircle, FileText } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, AlertTriangle, Zap, Server, Compass, Hash, Eye, Globe, Clock, Lock, AlertCircle, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { BorderBeam, NumberTicker } from './magicui';
 
 export default function ThreatVerdictCard({ result }) {
+  const [showAllSignals, setShowAllSignals] = useState(false);
   if (!result) return null;
 
   const isPhishing = result.verdict === 'PHISHING' || result.email_category === 'Phishing' || result.email_category === 'Malware';
@@ -399,23 +400,54 @@ export default function ThreatVerdictCard({ result }) {
         </div>
       )}
 
-      {/* ── Signal Telemetry Grid (Featuring Domain Age, SSL Tracker, PhishTank, & Page Urgency) ── */}
+      {/* ── 5 Essential Signal Tiles (Extra Technical Signals Collapsible) ── */}
       {(result.url_features || result.visual_match || result.threat_intel || result.domain_age || result.ssl_cert || result.page_text_signals || result.phishtank) && (
-        <motion.div
-          layout
-          transition={{ type: 'spring', stiffness: 200, damping: 25 }}
-          className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-2 pt-2.5"
-          style={{ borderTop: '1px solid rgba(185, 170, 220, 0.35)' }}
-        >
-          {result.url_features && (
-            <>
+        <div className="pt-3" style={{ borderTop: '1px solid rgba(185, 170, 220, 0.35)' }}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <SignalChip
+              key="signal-domain-age"
+              icon={Clock}
+              label="Domain Age"
+              value={domainAgeValue}
+              status={domainAgeStatus}
+              title={domainAgeTitle}
+              mono
+            />
+            {result.ssl_cert && (
               <SignalChip
-                key="signal-ip-host"
-                icon={Server}
-                label="IP Host"
-                value={result.url_features.uses_ip ? 'Yes (Risky)' : 'Clean FQDN'}
-                status={result.url_features.uses_ip ? 'danger' : 'safe'}
+                key="signal-ssl-cert"
+                icon={Lock}
+                label="SSL/TLS Cert"
+                value={sslCertValue}
+                status={sslCertStatus}
+                title={sslCertTitle}
+                mono
               />
+            )}
+            {result.threat_intel && (
+              <SignalChip
+                key="signal-virustotal"
+                icon={Globe}
+                label="VirusTotal"
+                value={
+                  (result.threat_intel.total_flags !== undefined ? result.threat_intel.total_flags : result.threat_intel.malicious_count) > 0 || result.threat_intel.is_flagged
+                    ? `${result.threat_intel.total_flags ?? result.threat_intel.malicious_count} Flags`
+                    : '0 Flags'
+                }
+                status={(result.threat_intel.total_flags > 0 || result.threat_intel.malicious_count > 0 || result.threat_intel.is_flagged) ? 'danger' : 'safe'}
+              />
+            )}
+            {result.phishtank && (
+              <SignalChip
+                key="signal-phishtank"
+                icon={ShieldAlert}
+                label="PhishTank"
+                value={isPhishtankPhishing ? `${phishtankFlags || 1} Flags` : '0 Flags'}
+                status={isPhishtankPhishing ? 'danger' : 'safe'}
+                title={phishtankData.source || 'PhishTank Community Blocklist'}
+              />
+            )}
+            {result.url_features && (
               <SignalChip
                 key="signal-brand-spoof"
                 icon={Compass}
@@ -423,98 +455,72 @@ export default function ThreatVerdictCard({ result }) {
                 value={isBrandSpoofed ? (result.url_features.target_brand?.toUpperCase() || 'Detected') : 'Clean'}
                 status={isBrandSpoofed ? 'danger' : 'safe'}
               />
-              <SignalChip
-                key="signal-entropy"
-                icon={Hash}
-                label="URL Entropy"
-                value={`${result.url_features.entropy} bits`}
-                status={result.url_features.entropy > 4.2 ? 'danger' : 'neutral'}
-                mono
-              />
-            </>
-          )}
+            )}
 
-          {/* ── Domain Age Status Pill ── */}
-          <SignalChip
-            key="signal-domain-age"
-            icon={Clock}
-            label="Domain Age"
-            value={domainAgeValue}
-            status={domainAgeStatus}
-            title={domainAgeTitle}
-            mono
-          />
+            {showAllSignals && (
+              <>
+                {result.url_features && (
+                  <>
+                    <SignalChip
+                      key="signal-ip-host"
+                      icon={Server}
+                      label="IP Host"
+                      value={result.url_features.uses_ip ? 'Yes (Risky)' : 'Clean FQDN'}
+                      status={result.url_features.uses_ip ? 'danger' : 'safe'}
+                    />
+                    <SignalChip
+                      key="signal-entropy"
+                      icon={Hash}
+                      label="URL Entropy"
+                      value={`${result.url_features.entropy} bits`}
+                      status={result.url_features.entropy > 4.2 ? 'warning' : 'neutral'}
+                      mono
+                    />
+                  </>
+                )}
+                {result.page_text_signals && result.page_text_signals.risk_score > 0 && (
+                  <SignalChip
+                    key="signal-page-urgency"
+                    icon={FileText}
+                    label="Page Urgency"
+                    value={`${result.page_text_signals.risk_score}% Risk`}
+                    status={result.page_text_signals.risk_score >= 40 ? 'danger' : 'warning'}
+                    title={`Social Engineering Triggers (${result.page_text_signals.risk_score}%): ${result.page_text_signals.matched_keywords?.join(', ')}`}
+                    mono
+                  />
+                )}
+                {result.visual_match && (
+                  <SignalChip
+                    key="signal-visual-phash"
+                    icon={Eye}
+                    label="Visual pHash"
+                    value={
+                      isAuthenticBrand
+                        ? `Official: ${brandName || 'Brand'}`
+                        : result.visual_match.is_impersonation_detected
+                        ? `Spoof: ${result.visual_match.matched_brand || 'Match'}`
+                        : result.visual_match.is_authentic_brand
+                        ? `Official: ${result.visual_match.matched_brand || 'Brand'}`
+                        : 'No Match'
+                    }
+                    status={!isAuthenticBrand && result.visual_match.is_impersonation_detected ? 'danger' : 'safe'}
+                  />
+                )}
+              </>
+            )}
+          </div>
 
-          {/* ── Native Python SSL/TLS Certificate Age Pill ── */}
-          {result.ssl_cert && (
-            <SignalChip
-              key="signal-ssl-cert"
-              icon={Lock}
-              label="SSL/TLS Cert"
-              value={sslCertValue}
-              status={sslCertStatus}
-              title={sslCertTitle}
-              mono
-            />
-          )}
-
-          {/* ── High-Urgency Page Text / Social Engineering Signal Chip ── */}
-          {result.page_text_signals && result.page_text_signals.risk_score > 0 && (
-            <SignalChip
-              key="signal-page-urgency"
-              icon={FileText}
-              label="Page Urgency"
-              value={`${result.page_text_signals.risk_score}% Risk`}
-              status={result.page_text_signals.risk_score >= 40 ? 'danger' : 'warning'}
-              title={`Social Engineering Triggers (${result.page_text_signals.risk_score}%): ${result.page_text_signals.matched_keywords?.join(', ')}`}
-              mono
-            />
-          )}
-
-          {/* ── PhishTank Community Blocklist Signal Chip ── */}
-          {result.phishtank && (
-            <SignalChip
-              key="signal-phishtank"
-              icon={ShieldAlert}
-              label="PhishTank"
-              value={isPhishtankPhishing ? `${phishtankFlags || 1} Flags` : '0 Flags'}
-              status={isPhishtankPhishing ? 'danger' : 'safe'}
-              title={phishtankData.source || 'PhishTank Community Blocklist'}
-            />
-          )}
-
-          {result.visual_match && (
-            <SignalChip
-              key="signal-visual-phash"
-              icon={Eye}
-              label="Visual pHash"
-              value={
-                isAuthenticBrand
-                  ? `Official: ${brandName || 'Brand'}`
-                  : result.visual_match.is_impersonation_detected
-                  ? `Spoof: ${result.visual_match.matched_brand || 'Match'}`
-                  : result.visual_match.is_authentic_brand
-                  ? `Official: ${result.visual_match.matched_brand || 'Brand'}`
-                  : 'No Match'
-              }
-              status={!isAuthenticBrand && result.visual_match.is_impersonation_detected ? 'danger' : 'safe'}
-            />
-          )}
-
-          {result.threat_intel && (
-            <SignalChip
-              key="signal-virustotal"
-              icon={Globe}
-              label="VirusTotal"
-              value={
-                (result.threat_intel.total_flags !== undefined ? result.threat_intel.total_flags : result.threat_intel.malicious_count) > 0 || result.threat_intel.is_flagged
-                  ? `${result.threat_intel.total_flags ?? result.threat_intel.malicious_count} Flags`
-                  : '0 Flags'
-              }
-              status={(result.threat_intel.total_flags > 0 || result.threat_intel.malicious_count > 0 || result.threat_intel.is_flagged) ? 'danger' : 'safe'}
-            />
-          )}
-        </motion.div>
+          <div className="mt-2.5 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowAllSignals(prev => !prev)}
+              className="flex items-center gap-1.5 text-[12px] font-bold text-slate-500 hover:text-indigo-600 transition-colors"
+            >
+              {showAllSignals ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              <span>{showAllSignals ? 'Fewer Technical Signals' : 'More Technical Signals'}</span>
+            </button>
+          </div>
+        </div>
       )}
     </motion.div>
   );
@@ -555,20 +561,20 @@ function SignalChip({ icon: Icon, label, value, status = 'neutral', mono = false
 
   return (
     <div
-      className="neo-inset p-2 flex flex-col justify-between min-w-0"
+      className="neo-inset p-3 flex flex-col justify-between min-w-0"
       style={{
         background: statusStyles.bg,
         borderColor: statusStyles.border,
-        borderRadius: '12px',
-        minHeight: 54,
+        borderRadius: '14px',
+        minHeight: 70,
       }}
       title={title || value}
     >
-      <div className="flex items-center gap-1 mb-1 min-w-0">
-        <Icon size={12} style={{ color: statusStyles.color, flexShrink: 0 }} />
+      <div className="flex items-center gap-1.5 mb-1.5 min-w-0">
+        <Icon size={14} style={{ color: statusStyles.color, flexShrink: 0 }} />
         <span
           style={{
-            fontSize: '9.5px',
+            fontSize: '11px',
             fontWeight: 800,
             color: '#626983',
             textTransform: 'uppercase',
@@ -583,11 +589,11 @@ function SignalChip({ icon: Icon, label, value, status = 'neutral', mono = false
       </div>
       <p
         style={{
-          fontSize: '11px',
+          fontSize: '13.5px',
           fontWeight: 800,
           color: statusStyles.color,
           fontFamily: mono ? "'JetBrains Mono', monospace" : "'Nunito', sans-serif",
-          lineHeight: 1.2,
+          lineHeight: 1.25,
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',

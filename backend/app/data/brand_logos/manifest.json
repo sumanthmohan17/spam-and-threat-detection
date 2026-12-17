@@ -1,0 +1,352 @@
+{
+  "PayPal": {
+    "logo_file": "paypal.png",
+    "phash_hex": "b865c79ecac39c41",
+    "official_domains": [
+      "paypal.com",
+      "paypal.me",
+      "paypal-community.com"
+    ]
+  },
+  "Stripe": {
+    "logo_file": "stripe.png",
+    "phash_hex": "9a306dcfce4d9a30",
+    "official_domains": [
+      "stripe.com",
+      "stripe.network"
+    ]
+  },
+  "Chase": {
+    "logo_file": "chase.png",
+    "phash_hex": "fac5a1ca9e188e3c",
+    "official_domains": [
+      "chase.com",
+      "jpmorgan.com",
+      "jpmorganchase.com"
+    ]
+  },
+  "Wells Fargo": {
+    "logo_file": "wells_fargo.png",
+    "phash_hex": "c2153d7fc645b113",
+    "official_domains": [
+      "wellsfargo.com",
+      "wf.com"
+    ]
+  },
+  "Bank of America": {
+    "logo_file": "bank_of_america.png",
+    "phash_hex": "ae19d1e4191ea5e9",
+    "official_domains": [
+      "bankofamerica.com",
+      "bofa.com"
+    ]
+  },
+  "Citibank": {
+    "logo_file": "citibank.png",
+    "phash_hex": "aa67d708909f79d0",
+    "official_domains": [
+      "citi.com",
+      "citibank.com",
+      "citigroup.com"
+    ]
+  },
+  "American Express": {
+    "logo_file": "american_express.png",
+    "phash_hex": "8e4578ba6545731d",
+    "official_domains": [
+      "americanexpress.com",
+      "amex.com",
+      "aexp.com"
+    ]
+  },
+  "Binance": {
+    "logo_file": "binance.png",
+    "phash_hex": "a093f764829bdd64",
+    "official_domains": [
+      "binance.com",
+      "binance.us",
+      "binance.me"
+    ]
+  },
+  "Coinbase": {
+    "logo_file": "coinbase.png",
+    "phash_hex": "bf27e0b097e0ca1a",
+    "official_domains": [
+      "coinbase.com",
+      "coinbase.pro"
+    ]
+  },
+  "Kraken": {
+    "logo_file": "kraken.png",
+    "phash_hex": "dac82b24ba8ba96d",
+    "official_domains": [
+      "kraken.com"
+    ]
+  },
+  "Microsoft": {
+    "logo_file": "microsoft.png",
+    "phash_hex": "994c19b3e64c19bb",
+    "official_domains": [
+      "microsoft.com",
+      "office.com",
+      "live.com",
+      "outlook.com",
+      "azure.com",
+      "office365.com",
+      "msn.com",
+      "windows.com",
+      "bing.com",
+      "microsoftonline.com",
+      "sharepoint.com",
+      "onedrive.com",
+      "teams.microsoft.com",
+      "xbox.com"
+    ]
+  },
+  "Google": {
+    "logo_file": "google.png",
+    "phash_hex": "ac369369cf963898",
+    "official_domains": [
+      "google.com",
+      "youtube.com",
+      "youtu.be",
+      "gmail.com",
+      "gstatic.com",
+      "blogger.com",
+      "android.com",
+      "chromium.org",
+      "googledrive.com",
+      "googleusercontent.com"
+    ]
+  },
+  "Apple": {
+    "logo_file": "apple.png",
+    "phash_hex": "b4c6c3399e316996",
+    "official_domains": [
+      "apple.com",
+      "icloud.com",
+      "appleid.apple.com",
+      "itunes.com",
+      "me.com"
+    ]
+  },
+  "GitHub": {
+    "logo_file": "github.png",
+    "phash_hex": "94cd1bb669326571",
+    "official_domains": [
+      "github.com",
+      "github.io",
+      "githubusercontent.com",
+      "github.blog"
+    ]
+  },
+  "GitLab": {
+    "logo_file": "gitlab.png",
+    "phash_hex": "bb4e92a874750f94",
+    "official_domains": [
+      "gitlab.com",
+      "gitlab.io"
+    ]
+  },
+  "Adobe": {
+    "logo_file": "adobe.png",
+    "phash_hex": "ce3929c6bb888e39",
+    "official_domains": [
+      "adobe.com",
+      "behance.net"
+    ]
+  },
+  "Dropbox": {
+    "logo_file": "dropbox.png",
+    "phash_hex": "d2e3390c37798cc6",
+    "official_domains": [
+      "dropbox.com",
+      "dropboxstatic.com"
+    ]
+  },
+  "Salesforce": {
+    "logo_file": "salesforce.png",
+    "phash_hex": "be4e90a1c3f12f4a",
+    "official_domains": [
+      "salesforce.com",
+      "force.com"
+    ]
+  },
+  "Zoom": {
+    "logo_file": "zoom.png",
+    "phash_hex": "ab95fe40e19fc068",
+    "official_domains": [
+      "zoom.us",
+      "zoomgov.com"
+    ]
+  },
+  "Slack": {
+    "logo_file": "slack.png",
+    "phash_hex": "b94ce0b3ce701f0d",
+    "official_domains": [
+      "slack.com",
+      "slack-edge.com"
+    ]
+  },
+  "Wikipedia": {
+    "logo_file": "wikipedia.png",
+    "phash_hex": "b0d8cfe7301865c7",
+    "official_domains": [
+      "wikipedia.org",
+      "wikimedia.org",
+      "wiktionary.org"
+    ]
+  },
+  "Amazon": {
+    "logo_file": "amazon.png",
+    "phash_hex": "af207acaab342eca",
+    "official_domains": [
+      "amazon.com",
+      "amazon.in",
+      "amazon.co.uk",
+      "amazon.de",
+      "amazon.fr",
+      "amazon.ca",
+      "amazon.es",
+      "amazon.it",
+      "amazon.co.jp",
+      "aws.amazon.com",
+      "primevideo.com",
+      "media-amazon.com",
+      "amazon.jobs"
+    ]
+  },
+  "Shopify": {
+    "logo_file": "shopify.png",
+    "phash_hex": "eab1b09693179c3a",
+    "official_domains": [
+      "shopify.com",
+      "myshopify.com"
+    ]
+  },
+  "eBay": {
+    "logo_file": "ebay.png",
+    "phash_hex": "b9ec64b3b2326266",
+    "official_domains": [
+      "ebay.com",
+      "ebay.co.uk",
+      "ebay.de",
+      "ebay.in",
+      "ebaystatic.com"
+    ]
+  },
+  "YouTube": {
+    "logo_file": "youtube.png",
+    "phash_hex": "ce83b38ccc66463b",
+    "official_domains": [
+      "youtube.com",
+      "youtu.be"
+    ]
+  },
+  "Netflix": {
+    "logo_file": "netflix.png",
+    "phash_hex": "e939c86ccc6cca39",
+    "official_domains": [
+      "netflix.com",
+      "nflxext.com",
+      "nflximg.net",
+      "nflxvideo.net"
+    ]
+  },
+  "Spotify": {
+    "logo_file": "spotify.png",
+    "phash_hex": "94397ec6616936b2",
+    "official_domains": [
+      "spotify.com",
+      "scdn.co"
+    ]
+  },
+  "Yahoo": {
+    "logo_file": "yahoo.png",
+    "phash_hex": "cf9933662cc43b4c",
+    "official_domains": [
+      "yahoo.com",
+      "ymail.com"
+    ]
+  },
+  "Meta": {
+    "logo_file": "meta.png",
+    "phash_hex": "8c33f467e56c9093",
+    "official_domains": [
+      "facebook.com",
+      "instagram.com",
+      "whatsapp.com",
+      "meta.com",
+      "messenger.com",
+      "fb.com",
+      "threads.net",
+      "oculus.com"
+    ]
+  },
+  "Twitter": {
+    "logo_file": "twitter.png",
+    "phash_hex": "c3ce30b24c39d3ce",
+    "official_domains": [
+      "twitter.com",
+      "x.com",
+      "t.co",
+      "twimg.com"
+    ]
+  },
+  "LinkedIn": {
+    "logo_file": "linkedin.png",
+    "phash_hex": "ee6b39849c9ac465",
+    "official_domains": [
+      "linkedin.com",
+      "licdn.com"
+    ]
+  },
+  "Reddit": {
+    "logo_file": "reddit.png",
+    "phash_hex": "b6f03fe285c90768",
+    "official_domains": [
+      "reddit.com",
+      "redd.it",
+      "redditstatic.com"
+    ]
+  },
+  "Steam": {
+    "logo_file": "steam.png",
+    "phash_hex": "fe38a3e8d405c1d9",
+    "official_domains": [
+      "steampowered.com",
+      "steamcommunity.com",
+      "valvesoftware.com"
+    ]
+  },
+  "DHL": {
+    "logo_file": "dhl.png",
+    "phash_hex": "be2cc1c32f3cd0c3",
+    "official_domains": [
+      "dhl.com",
+      "dhl.de",
+      "dhl-express.com"
+    ]
+  },
+  "FedEx": {
+    "logo_file": "fedex.png",
+    "phash_hex": "a606ddf93206c765",
+    "official_domains": [
+      "fedex.com"
+    ]
+  },
+  "UPS": {
+    "logo_file": "ups.png",
+    "phash_hex": "ea4ae18d973c9531",
+    "official_domains": [
+      "ups.com"
+    ]
+  },
+  "USPS": {
+    "logo_file": "usps.png",
+    "phash_hex": "ca807e5b95e48e1b",
+    "official_domains": [
+      "usps.com"
+    ]
+  }
+}

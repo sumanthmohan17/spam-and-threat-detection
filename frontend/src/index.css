@@ -3,43 +3,43 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Ultra-Realistic Light Purplish Tactile Soft-UI Design Tokens ─ */
+/* ─── Enterprise Production SaaS Design Tokens (Slate/White) ─ */
 :root {
-  /* Crisp light lavender backdrop vs light purplish components */
-  --neo-bg:           #f3f0f9;
-  --neo-surface:      #f9f6fd; /* Slightly light purplish / lavender porcelain */
-  --neo-surface-warm: #f4eefa; /* Slightly richer soft lilac layer */
-  --neo-surface-card: #f8f4fc; /* Card body */
+  /* Crisp neutral canvas & clean elevated card surfaces */
+  --neo-bg:           #f8fafc;
+  --neo-surface:      #ffffff;
+  --neo-surface-warm: #f8fafc;
+  --neo-surface-card: #ffffff;
 
-  /* Multi-layer realistic purplish ambient shadows */
-  --neo-shadow-d:     rgba(155, 140, 190, 0.32);
-  --neo-shadow-l:     rgba(255, 255, 255, 0.98);
-  --neo-shadow-warm:  rgba(130, 115, 175, 0.16);
+  /* Crisp subtle elevation shadows (zero puffy neumorphic shadows) */
+  --neo-shadow-d:     rgba(15, 23, 42, 0.06);
+  --neo-shadow-l:     rgba(255, 255, 255, 0.9);
+  --neo-shadow-warm:  rgba(15, 23, 42, 0.04);
 
-  /* Inset well colors in soft lavender tone */
-  --neo-inset-bg:     #ece5f6;
-  --neo-inset-deep:   #e6ddf2;
-  --neo-inset-border: rgba(185, 170, 220, 0.45);
+  /* Clean 1px bordered inset wells */
+  --neo-inset-bg:     #f1f5f9;
+  --neo-inset-deep:   #f8fafc;
+  --neo-inset-border: #e2e8f0;
 
   /* Typography high-contrast tokens */
-  --neo-text-main:    #181c2e;
-  --neo-text-body:    #2e334a;
-  --neo-text-muted:   #626983;
-  --neo-text-faint:   #8e95ac;
+  --neo-text-main:    #0f172a;
+  --neo-text-body:    #334155;
+  --neo-text-muted:   #64748b;
+  --neo-text-faint:   #94a3b8;
 
   /* Brand accents */
-  --neo-accent:       #6366f1;
-  --neo-accent-glow:  rgba(99, 102, 241, 0.32);
+  --neo-accent:       #4f46e5;
+  --neo-accent-glow:  rgba(79, 70, 229, 0.22);
   --neo-purple:       #7c3aed;
   --neo-danger:       #dc2626;
   --neo-warning:      #d97706;
   --neo-success:      #059669;
 
-  /* Appealing modern organic rounded curves */
-  --neo-radius:       20px;
-  --neo-radius-sm:    14px;
-  --neo-radius-xs:    9px;
-  --border:           rgba(185, 170, 220, 0.45);
+  /* Crisp production corner radii */
+  --neo-radius:       16px;
+  --neo-radius-sm:    12px;
+  --neo-radius-xs:    8px;
+  --border:           #e2e8f0;
 }
 
 /* ─── Ultra-Realistic Dark Command Center Design Tokens (Unlayered) ─── */
@@ -258,7 +258,7 @@ html.dark .neo-card-xs, .dark .neo-card-xs {
 html.dark .neo-inset, .dark .neo-inset {
   background: var(--neo-inset-bg) !important;
   border: 1px solid var(--neo-inset-border) !important;
-  box-shadow: inset 2px 2.5px 6px rgba(0, 0, 0, 0.75) !important;
+  box-shadow: none !important;
 }
 
 html.dark .neo-inset:focus-within,
@@ -266,29 +266,30 @@ html.dark .neo-inset:focus,
 .dark .neo-inset:focus-within,
 .dark .neo-inset:focus {
   border-color: rgba(99, 102, 241, 0.75) !important;
-  box-shadow: inset 2px 2.5px 5px rgba(0, 0, 0, 0.75), 0 0 0 3px rgba(99, 102, 241, 0.25) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22) !important;
 }
 
 html.dark .neo-inset-deep, .dark .neo-inset-deep {
   background: var(--neo-inset-deep) !important;
-  border: 1px solid rgba(51, 65, 85, 0.8) !important;
-  box-shadow: inset 3px 3.5px 8px rgba(0, 0, 0, 0.85) !important;
+  border: 1px solid rgba(51, 65, 85, 0.85) !important;
+  box-shadow: none !important;
 }
 
 html.dark .neo-btn, .dark .neo-btn {
-  background: linear-gradient(145deg, #182236, #111827) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #1e293b !important;
+  border: 1px solid rgba(71, 85, 105, 0.7) !important;
   color: var(--neo-text-main) !important;
-  box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 html.dark .neo-btn:hover, .dark .neo-btn:hover {
-  background: linear-gradient(145deg, #1f2d47, #152033) !important;
-  border-color: rgba(99, 102, 241, 0.4) !important;
-  color: #818cf8 !important;
-  box-shadow: 3px 5px 12px rgba(0, 0, 0, 0.6) !important;
+  background: #273549 !important;
+  border-color: rgba(99, 102, 241, 0.55) !important;
+  color: #a5b4fc !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
 }
 html.dark .neo-btn:active, .dark .neo-btn:active {
-  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.6) !important;
+  background: #0f172a !important;
+  box-shadow: none !important;
 }
 
 html.dark .neo-badge, .dark .neo-badge {
@@ -388,137 +389,102 @@ html.dark [style*="background-color: #e6ddf2"] {
   background: var(--neo-inset-deep) !important;
 }
 
-/* ─── Hyper-Realistic Tactile Soft-UI Components ─────────────── */
+/* ─── Enterprise Crisp 1px-Bordered Surface Components ───────── */
 
-/* Primary raised card with distinct light purplish tone, crisp white highlight border, and lavender shadow */
 .neo-card {
   background: var(--neo-surface);
   border-radius: var(--neo-radius);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--border);
   box-shadow:
-    6px 8px 18px var(--neo-shadow-d),
-    -6px -6px 16px var(--neo-shadow-l),
-    0 1px 3px var(--neo-shadow-warm);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    0 1px 3px rgba(15, 23, 42, 0.05),
+    0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease;
 }
 
-/* Medium raised container (for headers, sub-panels) */
 .neo-card-sm {
-  background: var(--neo-surface-warm);
+  background: var(--neo-surface);
   border-radius: var(--neo-radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.98);
-  box-shadow:
-    4px 5px 12px var(--neo-shadow-d),
-    -4px -4px 10px var(--neo-shadow-l);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-/* Small tactile icon/badge container */
 .neo-card-xs {
   background: var(--neo-surface);
   border-radius: var(--neo-radius-xs);
-  border: 1px solid rgba(255, 255, 255, 0.98);
-  box-shadow:
-    3px 4px 8px var(--neo-shadow-d),
-    -3px -3px 7px var(--neo-shadow-l);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
-/* Inset / Debossed well for inputs, previews, and secondary cards in soft lavender */
 .neo-inset {
   background: var(--neo-inset-bg);
   border-radius: var(--neo-radius-sm);
   border: 1px solid var(--neo-inset-border);
-  box-shadow:
-    inset 2.5px 3px 6px rgba(145, 130, 180, 0.28),
-    inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.95);
+  box-shadow: none;
   outline: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 .neo-inset:focus-within,
 .neo-inset:focus {
-  border-color: rgba(99, 102, 241, 0.65);
-  box-shadow:
-    inset 2px 2.5px 5px rgba(99, 102, 241, 0.18),
-    inset -2px -2px 5px rgba(255, 255, 255, 0.95),
-    0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: rgba(79, 70, 229, 0.6);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 
-/* Deeper inset for textareas with lavender tint and maximum readability */
 .neo-inset-deep {
   background: var(--neo-inset-deep);
   border-radius: var(--neo-radius-sm);
-  border: 1px solid rgba(175, 160, 210, 0.55);
-  box-shadow:
-    inset 3px 4px 8px rgba(135, 120, 170, 0.32),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.98);
+  border: 1px solid #cbd5e1;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
   outline: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .neo-inset-deep:focus {
-  border-color: rgba(99, 102, 241, 0.7);
-  box-shadow:
-    inset 2.5px 3px 6px rgba(99, 102, 241, 0.2),
-    inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.98),
-    0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: rgba(79, 70, 229, 0.7);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 
-/* Tactile light purplish button with smooth physical elevation */
 .neo-btn {
-  background: linear-gradient(145deg, #ffffff, #ede6f7);
+  background: #ffffff;
   border-radius: var(--neo-radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    3px 4px 9px var(--neo-shadow-d),
-    -3px -3px 8px var(--neo-shadow-l);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   cursor: pointer;
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  font-family: 'Nunito', sans-serif;
-  font-weight: 800;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
   color: var(--neo-text-main);
 }
 .neo-btn:hover {
-  transform: translateY(-1.5px);
-  background: linear-gradient(145deg, #ffffff, #e4d8f5);
-  box-shadow:
-    4px 6px 13px var(--neo-shadow-d),
-    -4px -4px 12px var(--neo-shadow-l);
+  transform: translateY(-0.5px);
+  background: #f8fafc;
+  border-color: #94a3b8;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.07);
   color: var(--neo-accent);
 }
 .neo-btn:active {
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 2px 2.5px 5px rgba(145, 130, 180, 0.32),
-    inset -2px -2px 5px rgba(255, 255, 255, 0.95);
+  transform: translateY(0);
+  background: #f1f5f9;
+  box-shadow: none;
 }
 
-/* Primary CTA Button (Sleek Indigo/Violet with soft ambient elevation) */
 .neo-btn-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: #4f46e5;
   border-radius: var(--neo-radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow:
-    3px 4px 11px rgba(79, 70, 229, 0.36),
-    -2px -2px 8px rgba(255, 255, 255, 0.8),
-    0 3px 12px rgba(99, 102, 241, 0.28);
+  border: 1px solid #4338ca;
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: 'Nunito', sans-serif;
-  font-weight: 800;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
   color: #ffffff;
-  letter-spacing: 0.02em;
 }
 .neo-btn-primary:hover {
-  transform: translateY(-1.5px);
-  background: linear-gradient(135deg, #7579f3 0%, #4338ca 100%);
-  box-shadow:
-    4px 6px 15px rgba(79, 70, 229, 0.44),
-    -2px -2px 8px rgba(255, 255, 255, 0.9),
-    0 6px 18px rgba(99, 102, 241, 0.35);
+  transform: translateY(-0.5px);
+  background: #4338ca;
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.28);
 }
 .neo-btn-primary:active {
-  transform: translateY(0.5px);
-  box-shadow:
-    inset 2px 2px 5px rgba(0, 0, 0, 0.3),
-    0 2px 6px rgba(99, 102, 241, 0.3);
+  transform: translateY(0);
+  box-shadow: none;
 }
 .neo-btn-primary:disabled {
   opacity: 0.55;
@@ -527,31 +493,25 @@ html.dark [style*="background-color: #e6ddf2"] {
   box-shadow: none;
 }
 
-/* Purple CTA Button */
 .neo-btn-purple {
-  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  background: #7c3aed;
   border-radius: var(--neo-radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow:
-    3px 4px 11px rgba(109, 40, 217, 0.36),
-    -2px -2px 8px rgba(255, 255, 255, 0.8),
-    0 3px 12px rgba(124, 58, 237, 0.28);
+  border: 1px solid #6d28d9;
+  box-shadow: 0 1px 2px rgba(124, 58, 237, 0.25);
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: 'Nunito', sans-serif;
-  font-weight: 800;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
   color: #ffffff;
 }
 .neo-btn-purple:hover {
-  transform: translateY(-1.5px);
-  background: linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%);
-  box-shadow:
-    4px 6px 15px rgba(109, 40, 217, 0.44),
-    0 6px 18px rgba(124, 58, 237, 0.35);
+  transform: translateY(-0.5px);
+  background: #6d28d9;
+  box-shadow: 0 4px 10px rgba(124, 58, 237, 0.28);
 }
 .neo-btn-purple:active {
-  transform: translateY(0.5px);
-  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.3);
+  transform: translateY(0);
+  box-shadow: none;
 }
 .neo-btn-purple:disabled {
   opacity: 0.55;
@@ -562,14 +522,12 @@ html.dark [style*="background-color: #e6ddf2"] {
 
 /* Badge capsule pill */
 .neo-badge {
-  background: var(--neo-surface-warm);
+  background: #f1f5f9;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    2px 2px 5px var(--neo-shadow-d),
-    -2px -2px 5px var(--neo-shadow-l);
-  font-family: 'Nunito', sans-serif;
-  font-weight: 800;
+  border: 1px solid #e2e8f0;
+  box-shadow: none;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
 }
 
 /* Status indicator dot */
@@ -581,36 +539,33 @@ html.dark [style*="background-color: #e6ddf2"] {
   box-shadow: 0 0 6px currentColor;
 }
 
-/* Progress bar track with lavender inset depth */
+/* Clean Progress Track */
 .neo-track {
-  background: #e4dcf0;
+  background: #e2e8f0;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    inset 2px 2px 4px rgba(135, 120, 170, 0.35),
-    inset -2px -2px 4px rgba(255, 255, 255, 0.95);
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
   overflow: hidden;
 }
 
-/* ─── Thin Elegant Scrollbar ─────────────────────────────────── */
+/* ─── Thin Clean Scrollbar ─────────────────────────────────── */
 .thin-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #c4b5dc transparent;
+  scrollbar-color: #cbd5e1 transparent;
 }
 .thin-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 .thin-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 .thin-scrollbar::-webkit-scrollbar-thumb {
-  background: #c4b5dc;
+  background: #cbd5e1;
   border-radius: 999px;
-  border: 1px solid transparent;
 }
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #a896c4;
+  background: #94a3b8;
 }
 
 /* Global scrollbar fallback */
@@ -619,14 +574,14 @@ html.dark [style*="background-color: #e6ddf2"] {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #ebe4f5;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c4b5dc;
+  background: #cbd5e1;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a896c4;
+  background: #94a3b8;
 }
 
 /* ─── Animations ─────────────────────────────────────────────── */

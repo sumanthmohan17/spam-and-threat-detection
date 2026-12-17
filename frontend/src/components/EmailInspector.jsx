@@ -1,48 +1,65 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Mail, Search, Link as LinkIcon, Loader2, Sparkles, Cpu, ArrowRight, X, ShieldCheck, AlertTriangle, ShieldAlert, AlertCircle, ExternalLink, Activity } from 'lucide-react';
+import { Mail, Search, Link as LinkIcon, Loader2, Sparkles, Cpu, ArrowRight, X, ShieldCheck, AlertTriangle, ShieldAlert, AlertCircle, ExternalLink, Activity, Upload, ChevronDown, ChevronUp } from 'lucide-react';
 import axios from 'axios';
 import { analyzeEmailThreat } from '../services/api';
 import GroqExplanationCard from './GroqExplanationCard';
+import PresetDropdown from './PresetDropdown';
+import { recordScanHistory } from '../services/scanHistory';
 
 const PRESETS = [
   {
     label: 'Deceptive Link (PayPal Spoof)',
     tag: 'Deceptive',
+    tagColor: '#d97706',
+    preview: 'From: service@paypal-security-notice.com · Hidden href spoofing',
     email: `From: service@paypal-security-notice.com\nSubject: Critical Security Notice: Verify Your Identity\n\nDear Customer,\nWe detected an unauthorized sign-in attempt from an unrecognized IP address. To safeguard your funds and prevent immediate account suspension, you must re-verify your identity through our secure account portal:\n\n<a href="http://verify-credentials-login.com/auth/paypal">https://www.paypal.com/signin</a>\n\nIf you do not confirm your credentials within 24 hours, your account will be permanently restricted.`,
   },
   {
     label: 'PayPal Phish (IP)',
     tag: 'Phishing',
+    tagColor: '#dc2626',
+    preview: 'From: security@paypal-alert-security.net · Raw IP login link',
     email: `From: security@paypal-alert-security.net\nReply-To: attacker@hacker.io\nSubject: Immediate Action Required: Account Suspended\n\nYour PayPal account has been locked due to unauthorized activity. Verify immediately at http://192.168.1.99/login to restore access.`,
   },
   {
     label: 'Suspicious Domain Alert',
     tag: 'Suspicious',
+    tagColor: '#ea580c',
+    preview: 'From: security-dept@suspicious-domain.com · .click spoof link',
     email: `From: security-dept@suspicious-domain.com\nReply-To: attacker@external-server.com\nSubject: Immediate Account Action Required\n\nDear Customer, your account is scheduled for deactivation due to suspicious logins.\nClick here to prevent closure: https://amazon.com.billing-update.click/checkout`,
   },
   {
     label: 'MS365 Password Harvest',
     tag: 'Harvest',
+    tagColor: '#2563eb',
+    preview: 'From: support@microsoft-365.com · Shortened reset URL',
     email: `From: support@microsoft-365.com\nSubject: Urgent: Password Expiration Notice\n\nYour Microsoft 365 password will expire in 2 hours. Update your credentials at https://bit.ly/ms365-reset-credentials.`,
   },
   {
     label: 'Lottery Prize Scam',
     tag: 'Spam',
+    tagColor: '#d97706',
+    preview: 'From: promo@win-big-lottery.com · $10,000 prize lure',
     email: `From: promo@win-big-lottery.com\nSubject: CONGRATULATIONS! You won $10,000!\n\nClaim your cash prize now by visiting http://win-big-today.net/claim.`,
   },
   {
     label: 'Sprint Review (Legit)',
     tag: 'Clean',
+    tagColor: '#059669',
+    preview: 'From: engineer@company.com · Internal team sprint notes',
     email: `From: engineer@company.com\nSubject: Engineering Sprint Review Notes\n\nHi team, here are the updated notes and task list for this week's sprint review. All unit tests pass.`,
   },
 ];
 
 export default function EmailInspector() {
   const [rawEmail, setRawEmail] = useState('');
+  const [uploadedFileName, setUploadedFileName] = useState('');
+  const [showEmailDetails, setShowEmailDetails] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const reportRef = useRef(null);
+  const fileInputRef = useRef(null);
   const abortControllerRef = useRef(null);
 
   // Clean up any in-flight requests on unmount
@@ -60,8 +77,29 @@ export default function EmailInspector() {
     }
     setLoading(false);
     setRawEmail(p.email);
+    setUploadedFileName('');
     setResult(null);
     setError(null);
+  };
+
+  const handleEmlUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const content = await file.text();
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      setLoading(false);
+      setRawEmail(content);
+      setUploadedFileName(file.name);
+      setResult(null);
+      setError(null);
+    } catch {
+      setError('Could not read the selected email file.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleAnalyze = async () => {
@@ -81,6 +119,40 @@ export default function EmailInspector() {
     try {
       const data = await analyzeEmailThreat({ rawEmail, signal: controller.signal });
       setResult(data);
+      const maxLinkPhish = Math.max(
+        0,
+        ...(data.url_analysis_results || []).map((u) => Number(u.confidence_score || 0))
+      );
+      const hasPhishRisk = Boolean(
+        data.has_malicious_link ||
+        data.has_deceptive_link ||
+        (data.probabilities?.Phishing ?? 0) >= 0.50 ||
+        data.email_category === 'Phishing'
+      );
+      const phishingProbability = Math.max(
+        Number(data.probabilities?.Phishing ?? 0),
+        data.has_malicious_link || data.has_deceptive_link ? Math.max(maxLinkPhish, data.has_deceptive_link ? 0.96 : 0) : 0
+      );
+      const historyVerdict =
+        data.email_category === 'Malware'
+          ? 'Malware'
+          : hasPhishRisk
+          ? 'Phishing'
+          : data.email_category;
+      const historyConfidence =
+        historyVerdict === 'Phishing'
+          ? phishingProbability
+          : historyVerdict === 'Malware'
+          ? Number(data.probabilities?.Malware ?? data.confidence_score ?? 0.96)
+          : historyVerdict === 'SPAM' || historyVerdict === 'PROMOTIONAL'
+          ? Number(data.probabilities?.Spam ?? data.confidence_score ?? 0.85)
+          : Number(data.probabilities?.Legitimate ?? data.confidence_score ?? 0.98);
+      recordScanHistory({
+        type: 'Email',
+        target: data.parsed_headers?.subject || uploadedFileName || 'Raw Email Message',
+        verdict: historyVerdict,
+        confidence: historyConfidence,
+      });
     } catch (err) {
       if (axios.isCancel(err) || err?.name === 'CanceledError' || err?.name === 'AbortError') {
         return; // Request was aborted cleanly on tab switch or preset change
@@ -105,59 +177,46 @@ export default function EmailInspector() {
             <Mail size={20} strokeWidth={2.4} />
           </div>
           <div>
-            <h2 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '15.5px', color: '#181c2e', lineHeight: 1.1 }}>
+            <h2 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '17px', color: '#181c2e', lineHeight: 1.15 }}>
               Email Threat &amp; Embedded Link Inspector
             </h2>
-            <p style={{ fontSize: '10.5px', color: '#626983', marginTop: 2, fontWeight: 500 }}>
-              4-Category Classification · RFC822 Header Parsing · Hyperlink Extraction Bridge · Groq AI Synthesis
+            <p style={{ fontSize: '12.5px', color: '#626983', marginTop: 2, fontWeight: 500 }}>
+              Email Classification · Sender Auth (SPF/DKIM/DMARC) · Embedded Link Scanner
             </p>
           </div>
         </div>
 
-        {/* Preset Chips with Stable React Keys */}
-        <div className="flex items-center gap-1.5 overflow-x-auto thin-scrollbar pb-0.5" style={{ maxWidth: '60%' }}>
-          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em', flexShrink: 0, marginRight: 2 }}>
-            Presets:
-          </span>
-          {PRESETS.map((p) => (
-            <button
-              key={p.label}
-              onClick={() => handleSelectPreset(p)}
-              className="neo-btn flex items-center gap-1.5 px-3 py-1 text-xs shrink-0"
-              style={{
-                fontSize: '11px',
-                color: '#2e334a',
-                whiteSpace: 'nowrap',
-                fontWeight: 700,
-                borderRadius: '12px',
-              }}
-            >
-              <Sparkles size={11} style={{ color: '#7c3aed' }} />
-              <span>{p.label}</span>
-            </button>
-          ))}
+        {/* Enhanced Preset Dropdown */}
+        <div className="flex items-center gap-2 shrink-0">
+          <PresetDropdown
+            presets={PRESETS}
+            selectedLabel={PRESETS.find((p) => p.email === rawEmail)?.label || ''}
+            placeholder="Demo Presets..."
+            accentColor="#7c3aed"
+            onSelect={handleSelectPreset}
+          />
         </div>
       </div>
 
       {/* ── Main Bento Grid Split ── */}
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-3.5">
-        {/* Left Column: Email Input (5 of 12) */}
-        <div className="col-span-5 neo-card p-3.5 flex flex-col min-h-0" style={{ borderRadius: '20px' }}>
-          <div className="flex items-center justify-between mb-2 shrink-0">
-            <label style={{ fontSize: '10px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-              Raw RFC822 / Plain Email Content
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 overflow-y-auto lg:overflow-hidden">
+        {/* Left Column: Email Input (full on narrow screens, 5 of 12 on lg+) */}
+        <div className="col-span-12 lg:col-span-5 neo-card p-4 flex flex-col min-h-[380px] lg:min-h-0" style={{ borderRadius: '16px' }}>
+          <div className="flex items-center justify-between mb-2.5 shrink-0">
+            <label style={{ fontSize: '12px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Raw Email / .eml Content
             </label>
-            <div className="flex items-center gap-2">
-              <span style={{ fontSize: '9.5px', color: '#8e95ac', fontFamily: "'JetBrains Mono', monospace" }}>
-                Ctrl+Enter to Run
+            <div className="flex items-center gap-2.5">
+              <span style={{ fontSize: '11px', color: '#8e95ac', fontFamily: "'JetBrains Mono', monospace" }}>
+                Ctrl+Enter
               </span>
               {rawEmail && (
                 <button
-                  onClick={() => setRawEmail('')}
-                  className="text-xs flex items-center gap-0.5 text-slate-400 hover:text-red-500 transition-colors"
-                  style={{ fontSize: '10.5px' }}
+                  onClick={() => { setRawEmail(''); setUploadedFileName(''); setResult(null); setError(null); setShowEmailDetails(false); }}
+                  className="flex items-center gap-1 text-slate-400 hover:text-red-500 transition-colors"
+                  style={{ fontSize: '12px', fontWeight: 600 }}
                 >
-                  <X size={11} /> Clear
+                  <X size={13} /> Clear
                 </button>
               )}
             </div>
@@ -173,14 +232,14 @@ export default function EmailInspector() {
               }
             }}
             placeholder={`From: security-dept@suspicious-domain.com\nReply-To: attacker@external-server.com\nSubject: Immediate Account Action Required\n\nDear Customer, your account is scheduled for deactivation...\nClick here: http://192.168.1.100/login.php`}
-            className="neo-inset-deep flex-1 p-3 text-xs thin-scrollbar"
+            className="neo-inset-deep flex-1 p-3.5 thin-scrollbar"
             style={{
               color: '#2e334a',
               fontFamily: "'JetBrains Mono', monospace",
-              lineHeight: 1.6,
+              lineHeight: 1.65,
               resize: 'none',
               width: '100%',
-              fontSize: '11px',
+              fontSize: '12.5px',
               borderRadius: '14px',
             }}
           />
@@ -191,10 +250,34 @@ export default function EmailInspector() {
             </div>
           )}
 
-          <div className="flex items-center justify-between mt-3 pt-3 shrink-0" style={{ borderTop: '1px solid rgba(185, 170, 220, 0.35)' }}>
-            <span style={{ fontSize: '10.5px', color: '#626983', fontWeight: 500 }}>
-              Embedded URLs are extracted &amp; routed through multi-modal filters
-            </span>
+          <div className="flex items-center justify-between gap-2 mt-3 pt-3 shrink-0" style={{ borderTop: '1px solid rgba(185, 170, 220, 0.35)' }}>
+            <div className="flex items-center gap-2 min-w-0">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".eml,.txt,message/rfc822"
+                onChange={handleEmlUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={loading}
+                className="neo-btn flex items-center gap-1.5 px-3 py-2 shrink-0"
+                style={{ fontSize: '11.5px', fontWeight: 700, color: '#2e334a', borderRadius: '12px' }}
+                title="Load a .eml or raw RFC822 file"
+              >
+                <Upload size={13} style={{ color: '#7c3aed' }} />
+                <span>Upload .eml</span>
+              </button>
+              <span
+                className="truncate"
+                style={{ fontSize: '10.5px', color: uploadedFileName ? '#7c3aed' : '#626983', fontWeight: uploadedFileName ? 700 : 500 }}
+                title={uploadedFileName || 'Embedded URLs are extracted & routed through multi-modal filters'}
+              >
+                {uploadedFileName ? `Loaded: ${uploadedFileName}` : 'Or paste raw email / .eml text'}
+              </span>
+            </div>
             <button
               onClick={handleAnalyze}
               disabled={loading}
@@ -207,186 +290,15 @@ export default function EmailInspector() {
           </div>
         </div>
 
-        {/* Right Column: Results Stream or Ready State (7 of 12) */}
-        <div className="col-span-7 flex flex-col min-h-0 h-full">
+        {/* Right Column: Results Stream or Ready State (full on narrow screens, 7 of 12 on lg+) */}
+        <div className="col-span-12 lg:col-span-7 flex flex-col min-h-0 lg:h-full">
           {result ? (
             <div
               ref={reportRef}
               className="overflow-y-auto thin-scrollbar h-full pr-1.5 flex flex-col gap-3"
             >
               {/* ── PRIMARY DASHBOARD TOP VERDICT: EMAIL BODY CONTENT GATEKEEPER ── */}
-              <EmailPrimaryVerdictCard result={result} />
-
-              {/* Dynamic 4-Vector Email Threat Classifier Status Grid */}
-              <EmailVectorsGrid vectors={result.classification_vectors || getDynamicVectors(result)} isResult={true} />
-
-              {/* Phase-I Synchronized Machine Learning Ensemble Telemetry Card */}
-              {result.probabilities && (
-                <div className="neo-card p-3.5 shrink-0" style={{ borderRadius: '20px' }}>
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <Cpu size={14} style={{ color: '#6366f1' }} />
-                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                        Phase-I Machine Learning Ensemble (Naive Bayes + XGBoost)
-                      </span>
-                    </div>
-                    <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', color: '#6366f1', fontWeight: 800 }}>
-                      Voting / Stacking Fusion
-                    </span>
-                  </div>
-
-                  {/* Submodel Predictions */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
-                    <div className="neo-inset p-2 flex items-center justify-between" style={{ borderRadius: '10px' }}>
-                      <span style={{ fontSize: '10px', color: '#626983', fontWeight: 600 }}>Multinomial Naive Bayes (Semantic TF-IDF):</span>
-                      <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', fontWeight: 800, color: '#7c3aed' }}>
-                        {result.nb_predicted_category || result.email_category}
-                      </span>
-                    </div>
-                    <div className="neo-inset p-2 flex items-center justify-between" style={{ borderRadius: '10px' }}>
-                      <span style={{ fontSize: '10px', color: '#626983', fontWeight: 600 }}>XGBoost Classifier (Tabular Interactions):</span>
-                      <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', fontWeight: 800, color: '#0284c7' }}>
-                        {result.xgb_predicted_category || result.email_category}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 4-Category Probability Breakdown */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {['Legitimate', 'Spam', 'Phishing', 'Malware'].map((cat) => {
-                      const prob = result.probabilities?.[cat] || 0.0;
-                      const isTop = cat === result.email_category;
-                      return (
-                        <div
-                          key={cat}
-                          className="neo-inset p-2 flex flex-col items-center justify-center text-center"
-                          style={{
-                            borderRadius: '10px',
-                            background: isTop ? 'rgba(99, 102, 241, 0.08)' : undefined,
-                            borderColor: isTop ? '#6366f1' : undefined
-                          }}
-                        >
-                          <span style={{ fontSize: '9.5px', color: '#626983', fontWeight: 700 }}>{cat}</span>
-                          <span
-                            style={{
-                              fontSize: '13px',
-                              fontWeight: 800,
-                              color: isTop ? '#4338ca' : '#181c2e',
-                              fontFamily: "'JetBrains Mono', monospace",
-                              marginTop: 2
-                            }}
-                          >
-                            {(prob * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Three-Pronged Content & Sender Telemetry Card */}
-              {result.email_telemetry && (
-                <div className="neo-card p-3.5 shrink-0" style={{ borderRadius: '20px' }}>
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck size={14} style={{ color: '#7c3aed' }} />
-                      <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                        Three-Pronged Content &amp; Sender Telemetry Checklist
-                      </span>
-                    </div>
-                    <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', color: '#7c3aed', fontWeight: 800 }}>
-                      Allowlist &amp; Heuristic Audit
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                    {/* Prong 1: Text Heuristics & Credential Solicitations */}
-                    <div className="neo-inset p-2.5 flex flex-col justify-between" style={{ borderRadius: '12px' }}>
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span style={{ fontWeight: 800, fontSize: '11px', color: '#181c2e' }}>Prong 1: Heuristic Keywords</span>
-                          <span
-                            className="neo-badge px-2 py-0.5"
-                            style={{
-                              fontSize: '9px',
-                              fontWeight: 800,
-                              color: (result.email_telemetry.text_analysis?.has_urgency_phrases || result.email_telemetry.text_analysis?.solicits_credentials) ? '#dc2626' : '#059669',
-                              background: (result.email_telemetry.text_analysis?.has_urgency_phrases || result.email_telemetry.text_analysis?.solicits_credentials) ? 'rgba(220, 38, 38, 0.12)' : 'rgba(5, 150, 105, 0.12)',
-                              borderRadius: '999px',
-                            }}
-                          >
-                            {(result.email_telemetry.text_analysis?.has_urgency_phrases || result.email_telemetry.text_analysis?.solicits_credentials) ? 'Triggers Found' : 'Clean Text'}
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-1 mt-1.5" style={{ fontSize: '10.5px', color: '#626983' }}>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-slate-700">Urgency:</span>
-                            {result.email_telemetry.text_analysis?.matched_urgency_words?.length > 0 ? (
-                              result.email_telemetry.text_analysis.matched_urgency_words.map((w, wIdx) => (
-                                <span key={wIdx} className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-mono text-[9.5px] border border-rose-200">
-                                  {w}
-                                </span>
-                              ))
-                            ) : (
-                              <span className="text-emerald-600 font-medium">None</span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-slate-700">Credential Traps:</span>
-                            {result.email_telemetry.text_analysis?.matched_credential_words?.length > 0 ? (
-                              result.email_telemetry.text_analysis.matched_credential_words.map((w, wIdx) => (
-                                <span key={wIdx} className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-mono text-[9.5px] border border-amber-200">
-                                  {w}
-                                </span>
-                              ))
-                            ) : (
-                              <span className="text-emerald-600 font-medium">None</span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Prong 2: Sender Identity & CSV Allowlist */}
-                    <div className="neo-inset p-2.5 flex flex-col justify-between" style={{ borderRadius: '12px' }}>
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span style={{ fontWeight: 800, fontSize: '11px', color: '#181c2e' }}>Prong 2: Sender Verification</span>
-                          <span
-                            className="neo-badge px-2 py-0.5"
-                            style={{
-                              fontSize: '9px',
-                              fontWeight: 800,
-                              color: result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? '#dc2626' : result.email_telemetry.sender_verification?.is_whitelisted ? '#059669' : '#d97706',
-                              background: result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? 'rgba(220, 38, 38, 0.12)' : result.email_telemetry.sender_verification?.is_whitelisted ? 'rgba(5, 150, 105, 0.12)' : 'rgba(217, 119, 6, 0.12)',
-                              borderRadius: '999px',
-                            }}
-                          >
-                            {result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? 'BRAND SPOOF ANOMALY' : result.email_telemetry.sender_verification?.is_whitelisted ? 'CSV Whitelisted' : 'Unverified Domain'}
-                          </span>
-                        </div>
-                        <div className="flex flex-col gap-1 mt-1.5" style={{ fontSize: '10.5px', color: '#626983' }}>
-                          <div>
-                            <span className="font-semibold text-slate-700">Domain:</span>{' '}
-                            <span className="font-mono text-slate-900">{result.email_telemetry.sender_verification?.domain || 'Unknown'}</span>
-                          </div>
-                          <div>
-                            <span className="font-semibold text-slate-700">Allowlist Status:</span>{' '}
-                            {result.email_telemetry.sender_verification?.is_whitelisted ? (
-                              <span className="text-emerald-700 font-bold">Verified on legitimate_domains.csv</span>
-                            ) : result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? (
-                              <span className="text-rose-700 font-bold">High Risk: Brand Keyword Found but Not on Whitelist!</span>
-                            ) : (
-                              <span className="text-slate-600">Not present on official allowlist</span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+              <EmailPrimaryVerdictCard result={result} compact={!showEmailDetails} />
 
               {/* ── Section 2: DOWNSTREAM LINK VERIFICATION LAYER ── */}
               {(() => {
@@ -418,20 +330,20 @@ export default function EmailInspector() {
                       <div className="flex items-center gap-2">
                         <LinkIcon size={15} style={{ color: '#6366f1' }} />
                         <div>
-                          <h4 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '12px', color: '#181c2e', lineHeight: 1.1 }}>
-                            DOWNSTREAM LINK VERIFICATION LAYER
+                          <h4 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '14px', color: '#181c2e', lineHeight: 1.15 }}>
+                            Embedded Links ({result.embedded_urls_scanned || 0})
                           </h4>
-                          <span style={{ fontSize: '9.5px', color: '#8e95ac', fontWeight: 600 }}>
+                          <span style={{ fontSize: '11.5px', color: '#626983', fontWeight: 500 }}>
                             {result.embedded_urls_scanned > 0
-                              ? `Secondary Phishing Assessment · ${result.embedded_urls_scanned} Hyperlink(s) Dispatched to Module 1`
-                              : 'Secondary Phishing Assessment · No Embedded Hyperlinks Found'}
+                              ? `${result.embedded_urls_scanned} extracted link(s) checked against URL threat intelligence`
+                              : 'No hyperlinks discovered in message body'}
                           </span>
                         </div>
                       </div>
                       <span
-                        className="neo-badge px-2.5 py-1"
+                        className="neo-badge px-3 py-1"
                         style={{
-                          fontSize: '9.5px',
+                          fontSize: '11.5px',
                           fontWeight: 800,
                           color: hasMaliciousDownstream ? '#dc2626' : (result.embedded_urls_scanned > 0 ? '#059669' : '#626983'),
                           background: hasMaliciousDownstream ? 'rgba(220, 38, 38, 0.12)' : (result.embedded_urls_scanned > 0 ? 'rgba(5, 150, 105, 0.12)' : 'rgba(142, 149, 172, 0.12)'),
@@ -584,7 +496,7 @@ export default function EmailInspector() {
                               <div className="flex items-center gap-2 min-w-0 flex-1 pr-2">
                                 <span
                                   style={{
-                                    fontSize: '11px',
+                                    fontSize: '12.5px',
                                     color: '#181c2e',
                                     fontFamily: "'JetBrains Mono', monospace",
                                   }}
@@ -652,7 +564,7 @@ export default function EmailInspector() {
                                   {uRes.verdict}
                                 </span>
                                 <span style={{ fontSize: '10.5px', color: '#626983', fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>
-                                  {(uRes.confidence_score * 100).toFixed(0)}%
+                                  {((isPhish ? uRes.confidence_score : (1.0 - Math.min(uRes.confidence_score ?? 0.02, 0.49))) * 100).toFixed(0)}%
                                 </span>
                               </div>
                             </div>
@@ -671,9 +583,190 @@ export default function EmailInspector() {
               })()}
 
               <GroqExplanationCard explanation={result.explanation} />
+
+              {/* ── Collapsible Model Breakdown & Telemetry Details ── */}
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowEmailDetails(prev => !prev)}
+                  className="neo-btn flex items-center gap-1.5 px-3.5 py-2 text-xs"
+                  style={{ fontSize: '11px', fontWeight: 700, color: '#626983', borderRadius: '12px' }}
+                >
+                  {showEmailDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  <span>{showEmailDetails ? 'Hide Detailed Breakdown' : 'Show Model Breakdown & Telemetry'}</span>
+                </button>
+              </div>
+
+              {showEmailDetails && (
+                <>
+                  <EmailVectorsGrid vectors={result.classification_vectors || getDynamicVectors(result)} isResult={true} />
+
+                  {result.probabilities && (
+                    <div className="neo-card p-3.5 shrink-0" style={{ borderRadius: '20px' }}>
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center gap-2">
+                          <Cpu size={14} style={{ color: '#6366f1' }} />
+                          <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                            Phase-I Machine Learning Ensemble (Naive Bayes + XGBoost)
+                          </span>
+                        </div>
+                        <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', color: '#6366f1', fontWeight: 800 }}>
+                          Voting / Stacking Fusion
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
+                        <div className="neo-inset p-2 flex items-center justify-between" style={{ borderRadius: '10px' }}>
+                          <span style={{ fontSize: '10px', color: '#626983', fontWeight: 600 }}>Multinomial Naive Bayes (Semantic TF-IDF):</span>
+                          <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', fontWeight: 800, color: '#7c3aed' }}>
+                            {result.nb_predicted_category || result.email_category}
+                          </span>
+                        </div>
+                        <div className="neo-inset p-2 flex items-center justify-between" style={{ borderRadius: '10px' }}>
+                          <span style={{ fontSize: '10px', color: '#626983', fontWeight: 600 }}>XGBoost Classifier (Tabular Interactions):</span>
+                          <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', fontWeight: 800, color: '#0284c7' }}>
+                            {result.xgb_predicted_category || result.email_category}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {['Legitimate', 'Spam', 'Phishing', 'Malware'].map((cat) => {
+                          const prob = result.probabilities?.[cat] || 0.0;
+                          const isTop = cat === result.email_category;
+                          return (
+                            <div
+                              key={cat}
+                              className="neo-inset p-2 flex flex-col items-center justify-center text-center"
+                              style={{
+                                borderRadius: '10px',
+                                background: isTop ? 'rgba(99, 102, 241, 0.08)' : undefined,
+                                borderColor: isTop ? '#6366f1' : undefined
+                              }}
+                            >
+                              <span style={{ fontSize: '9.5px', color: '#626983', fontWeight: 700 }}>{cat}</span>
+                              <span
+                                style={{
+                                  fontSize: '13px',
+                                  fontWeight: 800,
+                                  color: isTop ? '#4338ca' : '#181c2e',
+                                  fontFamily: "'JetBrains Mono', monospace",
+                                  marginTop: 2
+                                }}
+                              >
+                                {(prob * 100).toFixed(1)}%
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {result.email_telemetry && (
+                    <div className="neo-card p-3.5 shrink-0" style={{ borderRadius: '20px' }}>
+                      <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck size={14} style={{ color: '#7c3aed' }} />
+                          <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                            Three-Pronged Content &amp; Sender Telemetry Checklist
+                          </span>
+                        </div>
+                        <span className="neo-badge px-2 py-0.5" style={{ fontSize: '9.5px', color: '#7c3aed', fontWeight: 800 }}>
+                          Allowlist &amp; Heuristic Audit
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                        <div className="neo-inset p-2.5 flex flex-col justify-between" style={{ borderRadius: '12px' }}>
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <span style={{ fontWeight: 800, fontSize: '11px', color: '#181c2e' }}>Prong 1: Heuristic Keywords</span>
+                              <span
+                                className="neo-badge px-2 py-0.5"
+                                style={{
+                                  fontSize: '9px',
+                                  fontWeight: 800,
+                                  color: (result.email_telemetry.text_analysis?.has_urgency_phrases || result.email_telemetry.text_analysis?.solicits_credentials) ? '#dc2626' : '#059669',
+                                  background: (result.email_telemetry.text_analysis?.has_urgency_phrases || result.email_telemetry.text_analysis?.solicits_credentials) ? 'rgba(220, 38, 38, 0.12)' : 'rgba(5, 150, 105, 0.12)',
+                                  borderRadius: '999px',
+                                }}
+                              >
+                                {(result.email_telemetry.text_analysis?.has_urgency_phrases || result.email_telemetry.text_analysis?.solicits_credentials) ? 'Triggers Found' : 'Clean Text'}
+                              </span>
+                            </div>
+                            <div className="flex flex-col gap-1 mt-1.5" style={{ fontSize: '10.5px', color: '#626983' }}>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-semibold text-slate-700">Urgency:</span>
+                                {result.email_telemetry.text_analysis?.matched_urgency_words?.length > 0 ? (
+                                  result.email_telemetry.text_analysis.matched_urgency_words.map((w, wIdx) => (
+                                    <span key={wIdx} className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-mono text-[9.5px] border border-rose-200">
+                                      {w}
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span className="text-emerald-600 font-medium">None</span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-semibold text-slate-700">Credential Traps:</span>
+                                {result.email_telemetry.text_analysis?.matched_credential_words?.length > 0 ? (
+                                  result.email_telemetry.text_analysis.matched_credential_words.map((w, wIdx) => (
+                                    <span key={wIdx} className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-mono text-[9.5px] border border-amber-200">
+                                      {w}
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span className="text-emerald-600 font-medium">None</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="neo-inset p-2.5 flex flex-col justify-between" style={{ borderRadius: '12px' }}>
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <span style={{ fontWeight: 800, fontSize: '11px', color: '#181c2e' }}>Prong 2: Sender Verification</span>
+                              <span
+                                className="neo-badge px-2 py-0.5"
+                                style={{
+                                  fontSize: '9px',
+                                  fontWeight: 800,
+                                  color: result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? '#dc2626' : result.email_telemetry.sender_verification?.is_whitelisted ? '#059669' : '#d97706',
+                                  background: result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? 'rgba(220, 38, 38, 0.12)' : result.email_telemetry.sender_verification?.is_whitelisted ? 'rgba(5, 150, 105, 0.12)' : 'rgba(217, 119, 6, 0.12)',
+                                  borderRadius: '999px',
+                                }}
+                              >
+                                {result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? 'BRAND SPOOF ANOMALY' : result.email_telemetry.sender_verification?.is_whitelisted ? 'CSV Whitelisted' : 'Unverified Domain'}
+                              </span>
+                            </div>
+                            <div className="flex flex-col gap-1 mt-1.5" style={{ fontSize: '10.5px', color: '#626983' }}>
+                              <div>
+                                <span className="font-semibold text-slate-700">Domain:</span>{' '}
+                                <span className="font-mono text-slate-900">{result.email_telemetry.sender_verification?.domain || 'Unknown'}</span>
+                              </div>
+                              <div>
+                                <span className="font-semibold text-slate-700">Allowlist Status:</span>{' '}
+                                {result.email_telemetry.sender_verification?.is_whitelisted ? (
+                                  <span className="text-emerald-700 font-bold">Verified on legitimate_domains.csv</span>
+                                ) : result.email_telemetry.sender_verification?.brand_spoofing_anomaly ? (
+                                  <span className="text-rose-700 font-bold">High Risk: Brand Keyword Found but Not on Whitelist!</span>
+                                ) : (
+                                  <span className="text-slate-600">Not present on official allowlist</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           ) : (
-            <EmailReadyPanel />
+            <EmailReadyPanel onSelectPreset={handleSelectPreset} />
           )}
         </div>
       </div>
@@ -849,73 +942,126 @@ function getDynamicVectors(result) {
   ];
 }
 
-function EmailReadyPanel() {
+function EmailReadyPanel({ onSelectPreset }) {
+  const capabilities = [
+    {
+      title: 'ML Email Classifier',
+      desc: 'Naive Bayes + XGBoost ensemble trained on real emails classifies messages into Legitimate, Spam, Phishing, or Malware.',
+      accent: '#7c3aed',
+    },
+    {
+      title: 'Sender Auth & Allowlist',
+      desc: 'Validates SPF, DKIM, and DMARC headers alongside official brand subdomains to stop spoofing and false positives.',
+      accent: '#059669',
+    },
+    {
+      title: 'Embedded Link Scanner',
+      desc: 'Extracts links from HTML/text bodies and scans them concurrently through Domain Age, SSL, PhishTank, and VirusTotal.',
+      accent: '#6366f1',
+    },
+    {
+      title: 'Deceptive Anchor Audit',
+      desc: 'Detects hidden href mismatches where visible link text pretends to point to a trusted brand domain.',
+      accent: '#d97706',
+    },
+  ];
+
+  const sampleEmails = [PRESETS[0], PRESETS[3], PRESETS[5]];
+
   return (
-    <div className="neo-card h-full p-4 flex flex-col justify-between overflow-hidden" style={{ borderRadius: '20px' }}>
-      <div>
-        {/* Status Bar */}
-        <div className="flex items-center justify-between pb-3 mb-3.5" style={{ borderBottom: '1px solid rgba(185, 170, 220, 0.35)' }}>
-          <div className="flex items-center gap-2.5">
+    <div className="neo-card h-full p-5 flex flex-col justify-between gap-4 overflow-y-auto thin-scrollbar" style={{ borderRadius: '20px' }}>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3 pb-3.5" style={{ borderBottom: '1px solid rgba(185, 170, 220, 0.35)' }}>
+          <div className="flex items-center gap-3">
             <div
               className="neo-card-sm flex items-center justify-center shrink-0"
-              style={{ width: 40, height: 40, borderRadius: '14px', color: '#7c3aed', background: 'rgba(124, 58, 237, 0.1)' }}
+              style={{ width: 44, height: 44, borderRadius: '14px', color: '#7c3aed', background: 'rgba(124, 58, 237, 0.1)' }}
             >
-              <Cpu size={19} />
+              <ShieldCheck size={22} />
             </div>
             <div>
-              <h3 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '14.5px', color: '#181c2e', lineHeight: 1.1 }}>
-                4-Vector Email Threat Classifier
+              <h3 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '16.5px', color: '#181c2e', lineHeight: 1.2 }}>
+                Ready to Inspect Email
               </h3>
-              <p style={{ fontSize: '10.5px', color: '#626983', marginTop: 2, fontWeight: 500 }}>
-                Stacked Naive Bayes + XGBoost Classifier · RFC822 Header Parsing · Hyperlink Cross-Validation
+              <p style={{ fontSize: '13px', color: '#626983', marginTop: 2 }}>
+                Paste raw email text, click <strong>Upload .eml</strong>, or load a sample card below.
               </p>
             </div>
           </div>
-          <div className="neo-badge flex items-center gap-1.5 px-3 py-1.5" style={{ fontSize: '10.5px', color: '#059669', fontWeight: 800, borderRadius: '999px' }}>
-            <span className="neo-dot" style={{ background: '#059669', color: '#059669', width: 6, height: 6 }} />
+          <span className="neo-badge px-3 py-1 text-[11.5px] font-bold text-emerald-700 shrink-0" style={{ background: 'rgba(16, 185, 129, 0.1)', borderRadius: '999px' }}>
             Parser Ready
-          </div>
+          </span>
         </div>
 
-        {/* 4 Threat Classes Bento Grid */}
-        <div className="mb-3.5">
-          <EmailVectorsGrid vectors={getDynamicVectors(null)} isResult={false} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {capabilities.map((c) => (
+            <div
+              key={c.title}
+              className="neo-inset p-4 flex flex-col gap-1.5"
+              style={{ background: `${c.accent}08`, borderColor: `${c.accent}25`, borderRadius: '14px' }}
+            >
+              <h4 style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '14px', color: '#181c2e' }}>
+                {c.title}
+              </h4>
+              <p style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.6 }}>
+                {c.desc}
+              </p>
+            </div>
+          ))}
         </div>
 
-        {/* Hyperlink Bridge Information */}
-        <div className="neo-inset p-3" style={{ background: '#f4eefa', borderRadius: '14px' }}>
-          <div className="flex items-center justify-between mb-1.5">
-            <span style={{ fontFamily: "'Nunito', sans-serif", fontWeight: 800, fontSize: '12px', color: '#181c2e' }}>
-              Autonomous Hyperlink Extraction Bridge
-            </span>
-            <span style={{ fontSize: '10px', fontFamily: "'JetBrains Mono', monospace", color: '#7c3aed', fontWeight: 800 }}>
-              RFC822 Protocol Engine
+        {/* Interactive Quick Sample Cards */}
+        <div className="flex flex-col gap-2.5 pt-1">
+          <div className="flex items-center justify-between">
+            <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Quick Sample Emails (Click to Load)
             </span>
           </div>
-          <p style={{ fontSize: '11px', color: '#626983', lineHeight: 1.6 }}>
-            Every embedded hyperlink within incoming email headers or HTML bodies is automatically discovered, normalized, and piped into Module 1 for full multi-modal inspection including PhishTank blocklist, Domainee WHOIS age, VirusTotal intelligence, and visual brand impersonation matching.
-          </p>
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-2.5">
+            {sampleEmails.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                onClick={() => onSelectPreset?.(sample)}
+                className="neo-inset p-3 text-left flex flex-col justify-between gap-2 hover:-translate-y-0.5 transition-all cursor-pointer group"
+                style={{ borderRadius: '14px' }}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="truncate" style={{ fontSize: '12.5px', fontWeight: 800, color: '#181c2e' }}>
+                    {sample.label}
+                  </span>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase shrink-0"
+                    style={{ color: sample.tagColor, background: `${sample.tagColor}18` }}
+                  >
+                    {sample.tag}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="truncate text-[11px] text-slate-500">
+                    {sample.preview}
+                  </span>
+                  <ArrowRight size={13} className="shrink-0 text-violet-600 opacity-60 group-hover:opacity-100 transition-opacity" />
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Bottom Guidance Prompt */}
-      <div className="flex items-center justify-between pt-3" style={{ borderTop: '1px solid rgba(185, 170, 220, 0.35)' }}>
-        <div className="flex items-center gap-2" style={{ fontSize: '11.5px', color: '#626983', fontWeight: 600 }}>
-          <div className="neo-dot animate-soft-pulse" style={{ background: '#7c3aed', color: '#7c3aed', width: 7, height: 7 }} />
-          Paste email text on the left or click a test scenario to evaluate
-        </div>
-        <div className="flex items-center gap-1.5" style={{ fontSize: '11.5px', color: '#7c3aed', fontWeight: 800 }}>
-          Select a test preset above <ArrowRight size={13} />
-        </div>
+      <div className="flex items-center justify-between pt-3 text-[12.5px] text-slate-500 font-medium shrink-0" style={{ borderTop: '1px solid rgba(185, 170, 220, 0.35)' }}>
+        <span>Supports full RFC822 headers, MIME quoted-printable, and plain text</span>
+        <span className="text-violet-600 font-bold">Up to 10 links scanned in parallel</span>
       </div>
     </div>
   );
 }
 
-function EmailPrimaryVerdictCard({ result }) {
+function EmailPrimaryVerdictCard({ result, compact = false }) {
   if (!result) return null;
 
   const rawVerdict = result.primary_text_verdict || result.email_category || 'LEGITIMATE SAFE';
+  const senderVer = result.email_telemetry?.sender_verification || {};
   // Standardize into 3 exact paper classes: SPAM, PROMOTIONAL, LEGITIMATE SAFE
   let primaryVerdict = 'LEGITIMATE SAFE';
   if (rawVerdict === 'SPAM' || rawVerdict === 'Spam' || rawVerdict === 'Phishing' || rawVerdict === 'Malware') {
@@ -995,18 +1141,15 @@ function EmailPrimaryVerdictCard({ result }) {
         <div className="flex items-center gap-2">
           <Mail size={16} style={{ color: '#7c3aed' }} />
           <div>
-            <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#626983', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-              PRIMARY EMAIL BODY CONTENT VERDICT
+            <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Email Verdict
             </span>
-            <p style={{ fontSize: '9.5px', color: '#8e95ac', fontWeight: 600 }}>
-              Gatekeeper Layer · Linguistic Analysis &amp; Panic Metrics (Precedes Downstream Routing)
-            </p>
           </div>
         </div>
         <span
-          className="neo-badge px-2.5 py-0.5"
+          className="neo-badge px-3 py-1"
           style={{
-            fontSize: '9.5px',
+            fontSize: '11.5px',
             fontWeight: 800,
             color: accentColor,
             background: `${accentColor}18`,
@@ -1051,17 +1194,17 @@ function EmailPrimaryVerdictCard({ result }) {
                 style={{
                   fontFamily: "'Nunito', sans-serif",
                   fontWeight: 900,
-                  fontSize: '18px',
+                  fontSize: '21px',
                   color: accentColor,
                   letterSpacing: '0.02em',
                 }}
               >
-                [{primaryVerdict}]
+                {primaryVerdict}
               </span>
               <span
-                className="neo-badge px-2 py-0.5"
+                className="neo-badge px-2.5 py-0.5"
                 style={{
-                  fontSize: '9.5px',
+                  fontSize: '11px',
                   fontWeight: 800,
                   color: accentColor,
                   background: `${accentColor}20`,
@@ -1072,15 +1215,15 @@ function EmailPrimaryVerdictCard({ result }) {
                   ? 'COERCIVE / PANIC PATTERN'
                   : isPromo
                   ? 'PROMOTIONAL MARKETING'
-                  : 'VERIFIED SAFE LINGUISTICS'}
+                  : 'VERIFIED SAFE'}
               </span>
             </div>
-            <p style={{ fontSize: '11px', color: '#626983', marginTop: 2, fontWeight: 500 }}>
+            <p style={{ fontSize: '13.5px', color: '#475569', marginTop: 4, fontWeight: 500, lineHeight: 1.55 }}>
               {isSpam
                 ? 'High text pressure detected. The message attempts to induce panic, mass-marketing fatigue, or hurried action.'
                 : isPromo
                 ? 'Promotional / commercial campaign pattern detected with marketing incentives and sweepstakes tokens.'
-                : 'Clean conversational or operational vocabulary. Standard professional communication with zero coercive pressure.'}
+                : 'Clean conversational or operational vocabulary with zero coercive pressure.'}
             </p>
           </div>
         </div>
@@ -1108,7 +1251,41 @@ function EmailPrimaryVerdictCard({ result }) {
         )}
       </div>
 
-      {/* ── Text Urgency & Panic Metric Sub-Panel ── */}
+      {/* ── Compact Summary Strip (when minimal) OR Full Panic Metric Panel (when expanded) ── */}
+      {compact ? (
+        <div className="flex items-center justify-between gap-2 flex-wrap pt-1 text-[12px]">
+          <div className="flex items-center gap-2 flex-wrap">
+            {senderVer.domain && (
+              <span
+                className="neo-badge px-3 py-1"
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  color: senderVer.brand_spoofing_anomaly ? '#dc2626' : senderVer.is_whitelisted ? '#059669' : '#475569',
+                  background: senderVer.brand_spoofing_anomaly ? 'rgba(220, 38, 38, 0.1)' : senderVer.is_whitelisted ? 'rgba(5, 150, 105, 0.1)' : 'rgba(98, 105, 131, 0.08)',
+                  borderRadius: '999px',
+                }}
+              >
+                Sender: {senderVer.domain} {senderVer.is_officially_authenticated ? '· SPF/DKIM/DMARC Pass' : senderVer.is_whitelisted ? '· Allowlisted' : ''}
+              </span>
+            )}
+            <span
+              className="neo-badge px-3 py-1"
+              style={{
+                fontSize: '11.5px',
+                fontWeight: 700,
+                color: isSpam ? '#dc2626' : isPromo ? '#d97706' : '#475569',
+                borderRadius: '999px',
+              }}
+            >
+              Panic Score: {panicScore}%
+            </span>
+          </div>
+          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+            {result.embedded_urls_scanned || 0} link(s) scanned
+          </span>
+        </div>
+      ) : (
       <div className="neo-inset p-3" style={{ background: '#f4eefa', borderRadius: '14px' }}>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
@@ -1211,6 +1388,7 @@ function EmailPrimaryVerdictCard({ result }) {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -208,20 +208,38 @@ class EmailEnsembleClassifier:
         urgency_score = float(X_tab[0, 0])
         mismatch = bool(X_tab[0, 1])
 
-        # Specific threat escalation checks
+        # Specific threat escalation checks (scale non-escalated probs cleanly so floor holds after normalization)
+        def _apply_floor(probs: np.ndarray, target_idx: int, floor_val: float) -> np.ndarray:
+            if probs[target_idx] >= floor_val:
+                return probs
+            other_mask = np.arange(len(probs)) != target_idx
+            other_sum = float(np.sum(probs[other_mask]))
+            updated = probs.copy()
+            updated[target_idx] = floor_val
+            if other_sum > 0:
+                updated[other_mask] = probs[other_mask] * ((1.0 - floor_val) / other_sum)
+            else:
+                updated[other_mask] = (1.0 - floor_val) / (len(probs) - 1)
+            return updated
+
+        has_deceptive_link = bool(parsed_email.get("has_deceptive_link", False))
+        is_officially_auth = bool(parsed_email.get("is_officially_authenticated", False))
+
         if has_attachment or has_malware_url:
-            fused_probs[3] = max(fused_probs[3], 0.96)
-        elif has_phish_url or (has_suspicious_sender and (urgency_score > 0.3 or mismatch)):
-            fused_probs[2] = max(fused_probs[2], 0.96)
+            fused_probs = _apply_floor(fused_probs, 3, 0.96)
+        elif has_phish_url or has_deceptive_link or (has_suspicious_sender and (urgency_score > 0.3 or mismatch)):
+            fused_probs = _apply_floor(fused_probs, 2, 0.96)
         elif has_suspicious_sender:
-            fused_probs[2] = max(fused_probs[2], 0.88)
+            fused_probs = _apply_floor(fused_probs, 2, 0.88)
+        elif is_officially_auth and not mismatch:
+            fused_probs = _apply_floor(fused_probs, 0, 0.94)
 
         # Keyword density check for spam signals
         lower_text = composite_text.lower()
         spam_indicators = ["lottery", "cash prize", "free money", "winner", "10,000", "500 free spins", "passive income", "claim your reward", "discount"]
         spam_hits = sum(1 for s in spam_indicators if s in lower_text)
-        if spam_hits >= 2 and not (has_attachment or has_phish_url or has_suspicious_sender):
-            fused_probs[1] = max(fused_probs[1], 0.92)
+        if spam_hits >= 2 and not (has_attachment or has_phish_url or has_suspicious_sender or is_officially_auth):
+            fused_probs = _apply_floor(fused_probs, 1, 0.92)
 
         # Re-normalize probability vector to sum to 1.0
         total_p = np.sum(fused_probs)

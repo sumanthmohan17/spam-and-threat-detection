@@ -1,7 +1,7 @@
 [
   {
     "brand_name": "PayPal",
-    "hash_hex": "8f0f0f0f0f0f0f0f",
+    "hash_hex": "b865c79ecac39c41",
     "description": "PayPal global login portal, checkout wallet & account authentication interface",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -13,7 +13,7 @@
   },
   {
     "brand_name": "Stripe",
-    "hash_hex": "123456789abcdef0",
+    "hash_hex": "9a306dcfce4d9a30",
     "description": "Stripe payment processing modal, merchant dashboard & checkout flow",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -24,7 +24,7 @@
   },
   {
     "brand_name": "Chase",
-    "hash_hex": "cc33cc33cc33cc33",
+    "hash_hex": "fac5a1ca9e188e3c",
     "description": "JPMorgan Chase Online Banking secure login, commercial banking & verification",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -36,7 +36,7 @@
   },
   {
     "brand_name": "Wells Fargo",
-    "hash_hex": "55aa55aa55aa55aa",
+    "hash_hex": "c2153d7fc645b113",
     "description": "Wells Fargo retail & commercial banking online sign-on portal",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -47,7 +47,7 @@
   },
   {
     "brand_name": "Bank of America",
-    "hash_hex": "1c80317fa3b1799d",
+    "hash_hex": "ae19d1e4191ea5e9",
     "description": "Bank of America consumer online banking sign-in & authentication interface",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -58,7 +58,7 @@
   },
   {
     "brand_name": "Citibank",
-    "hash_hex": "bdd640fb06671ad1",
+    "hash_hex": "aa67d708909f79d0",
     "description": "Citi Online Banking, credit card authentication & global portal",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -70,7 +70,7 @@
   },
   {
     "brand_name": "American Express",
-    "hash_hex": "3eb13b9046685257",
+    "hash_hex": "8e4578ba6545731d",
     "description": "American Express cardmember sign-in, rewards & corporate portal",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -82,7 +82,7 @@
   },
   {
     "brand_name": "Binance",
-    "hash_hex": "ff00ff00ff00ff00",
+    "hash_hex": "a093f764829bdd64",
     "description": "Binance cryptocurrency exchange authentication, passkey & 2FA security gateway",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -94,7 +94,7 @@
   },
   {
     "brand_name": "Coinbase",
-    "hash_hex": "33cc33cc33cc33cc",
+    "hash_hex": "bf27e0b097e0ca1a",
     "description": "Coinbase digital asset exchange, institutional prime & Web3 wallet login",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -105,7 +105,7 @@
   },
   {
     "brand_name": "Kraken",
-    "hash_hex": "23b8c1e9392456de",
+    "hash_hex": "dac82b24ba8ba96d",
     "description": "Kraken digital asset exchange authentication & trading terminal interface",
     "threshold": 12,
     "category": "Financial & Banking",
@@ -115,7 +115,7 @@
   },
   {
     "brand_name": "Microsoft",
-    "hash_hex": "a5a5a5a55a5a5a5a",
+    "hash_hex": "994c19b3e64c19bb",
     "description": "Microsoft 365, Outlook, Azure, and corporate SSO authentication portal",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -138,7 +138,7 @@
   },
   {
     "brand_name": "Google",
-    "hash_hex": "0f0f0f0ffff00000",
+    "hash_hex": "ac369369cf963898",
     "description": "Google Identity Services, Gmail, Google Workspace & Cloud SSO authentication",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -157,7 +157,7 @@
   },
   {
     "brand_name": "Apple",
-    "hash_hex": "aaaa5555aaaa5555",
+    "hash_hex": "b4c6c3399e316996",
     "description": "Apple ID sign-in, iCloud ecosystem & Apple Developer account portal",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -171,7 +171,7 @@
   },
   {
     "brand_name": "GitHub",
-    "hash_hex": "3c3c3c3c3c3c3c3c",
+    "hash_hex": "94cd1bb669326571",
     "description": "GitHub developer platform authentication, 2FA prompt & repository portal",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -184,7 +184,7 @@
   },
   {
     "brand_name": "GitLab",
-    "hash_hex": "c241330b01a9e71f",
+    "hash_hex": "bb4e92a874750f94",
     "description": "GitLab DevOps platform sign-in, CI/CD pipeline portal & user dashboard",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -195,7 +195,7 @@
   },
   {
     "brand_name": "Adobe",
-    "hash_hex": "0822e8f36c031199",
+    "hash_hex": "ce3929c6bb888e39",
     "description": "Adobe Creative Cloud, Document Cloud & Acrobat Sign identity login",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -206,7 +206,7 @@
   },
   {
     "brand_name": "Dropbox",
-    "hash_hex": "17fc695a07a0ca6e",
+    "hash_hex": "d2e3390c37798cc6",
     "description": "Dropbox cloud storage sign-in, DocSend & file transfer portal",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -217,7 +217,7 @@
   },
   {
     "brand_name": "Salesforce",
-    "hash_hex": "3b8faa1837f8a88b",
+    "hash_hex": "be4e90a1c3f12f4a",
     "description": "Salesforce CRM Lightning portal, Trailhead & corporate cloud sign-in",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -228,7 +228,7 @@
   },
   {
     "brand_name": "Zoom",
-    "hash_hex": "9a1de644815ef6d1",
+    "hash_hex": "ab95fe40e19fc068",
     "description": "Zoom Video Communications authentication, meeting join & enterprise admin portal",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -239,7 +239,7 @@
   },
   {
     "brand_name": "Slack",
-    "hash_hex": "8fadc1a606cb0fb3",
+    "hash_hex": "b94ce0b3ce701f0d",
     "description": "Slack team workspace sign-in, enterprise grid authentication & connect gateway",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -250,7 +250,7 @@
   },
   {
     "brand_name": "Wikipedia",
-    "hash_hex": "6b65a6a48b8148f6",
+    "hash_hex": "b0d8cfe7301865c7",
     "description": "Wikimedia Foundation global authentication & Wikipedia editor login",
     "threshold": 12,
     "category": "Technology & Cloud",
@@ -262,7 +262,7 @@
   },
   {
     "brand_name": "Amazon",
-    "hash_hex": "00ff00ff00ff00ff",
+    "hash_hex": "af207acaab342eca",
     "description": "Amazon worldwide retail marketplace, Prime Video, AWS Console & login",
     "threshold": 12,
     "category": "E-Commerce & Retail",
@@ -284,7 +284,7 @@
   },
   {
     "brand_name": "Shopify",
-    "hash_hex": "1a3d1fa7bc8960a9",
+    "hash_hex": "eab1b09693179c3a",
     "description": "Shopify merchant admin sign-in, Shop Pay modal & e-commerce checkout",
     "threshold": 12,
     "category": "E-Commerce & Retail",
@@ -295,7 +295,7 @@
   },
   {
     "brand_name": "eBay",
-    "hash_hex": "bd9c66b3ad3c2d6d",
+    "hash_hex": "b9ec64b3b2326266",
     "description": "eBay worldwide auction & marketplace login, buyer protection & seller hub",
     "threshold": 12,
     "category": "E-Commerce & Retail",
@@ -309,7 +309,7 @@
   },
   {
     "brand_name": "YouTube",
-    "hash_hex": "ff0033ccff0033cc",
+    "hash_hex": "ce83b38ccc66463b",
     "description": "YouTube video streaming platform, studio creator portal & channel interface",
     "threshold": 12,
     "category": "Streaming & Media",
@@ -320,7 +320,7 @@
   },
   {
     "brand_name": "Netflix",
-    "hash_hex": "f00ff00ff00ff00f",
+    "hash_hex": "e939c86ccc6cca39",
     "description": "Netflix streaming sign-in, profile management & account billing interface",
     "threshold": 12,
     "category": "Streaming & Media",
@@ -333,7 +333,7 @@
   },
   {
     "brand_name": "Spotify",
-    "hash_hex": "de8a774bcf36d58b",
+    "hash_hex": "94397ec6616936b2",
     "description": "Spotify music streaming authentication, web player & account portal",
     "threshold": 12,
     "category": "Streaming & Media",
@@ -344,7 +344,7 @@
   },
   {
     "brand_name": "Yahoo",
-    "hash_hex": "b74d0fb132e70629",
+    "hash_hex": "cf9933662cc43b4c",
     "description": "Yahoo Mail, Yahoo Finance & Verizon Media account authentication page",
     "threshold": 12,
     "category": "Streaming & Media",
@@ -355,7 +355,7 @@
   },
   {
     "brand_name": "Meta",
-    "hash_hex": "0f0f0f0f0f0f0f0f",
+    "hash_hex": "8c33f467e56c9093",
     "description": "Facebook, Instagram, Meta Business Suite, Messenger & Threads authentication",
     "threshold": 12,
     "category": "Social Media & Gaming",
@@ -372,7 +372,7 @@
   },
   {
     "brand_name": "Twitter",
-    "hash_hex": "8b9d2434e465e150",
+    "hash_hex": "c3ce30b24c39d3ce",
     "description": "X / Twitter microblogging login, OAuth 2.0 authorization & profile gateway",
     "threshold": 12,
     "category": "Social Media & Gaming",
@@ -385,7 +385,7 @@
   },
   {
     "brand_name": "LinkedIn",
-    "hash_hex": "972a846916419f82",
+    "hash_hex": "ee6b39849c9ac465",
     "description": "LinkedIn professional network sign-in, Recruiter portal & Talent Hub gateway",
     "threshold": 12,
     "category": "Social Media & Gaming",
@@ -396,7 +396,7 @@
   },
   {
     "brand_name": "Reddit",
-    "hash_hex": "b38a088ca65ed389",
+    "hash_hex": "b6f03fe285c90768",
     "description": "Reddit community sign-in, account settings & moderation dashboard",
     "threshold": 12,
     "category": "Social Media & Gaming",
@@ -408,7 +408,7 @@
   },
   {
     "brand_name": "Steam",
-    "hash_hex": "72ff5d2a386ecbe0",
+    "hash_hex": "fe38a3e8d405c1d9",
     "description": "Valve Steam gaming platform login, Steam Guard 2FA & community marketplace",
     "threshold": 12,
     "category": "Social Media & Gaming",
@@ -420,7 +420,7 @@
   },
   {
     "brand_name": "DHL",
-    "hash_hex": "a0a0a0a0a0a0a0a0",
+    "hash_hex": "be2cc1c32f3cd0c3",
     "description": "DHL Express global shipment tracking, redelivery portal & customer sign-in",
     "threshold": 12,
     "category": "Logistics & Delivery",
@@ -432,7 +432,7 @@
   },
   {
     "brand_name": "FedEx",
-    "hash_hex": "0a0a0a0a0a0a0a0a",
+    "hash_hex": "a606ddf93206c765",
     "description": "FedEx Delivery Manager login, package rerouting & enterprise shipping",
     "threshold": 12,
     "category": "Logistics & Delivery",
@@ -442,7 +442,7 @@
   },
   {
     "brand_name": "UPS",
-    "hash_hex": "4737819096da1dac",
+    "hash_hex": "ea4ae18d973c9531",
     "description": "UPS My Choice package tracking, delivery schedule & account login",
     "threshold": 12,
     "category": "Logistics & Delivery",
@@ -452,7 +452,7 @@
   },
   {
     "brand_name": "USPS",
-    "hash_hex": "f0f00f0fefef0000",
+    "hash_hex": "ca807e5b95e48e1b",
     "description": "US Postal Service Informed Delivery authentication & package redelivery",
     "threshold": 12,
     "category": "Logistics & Delivery",

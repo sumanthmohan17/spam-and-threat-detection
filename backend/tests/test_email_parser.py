@@ -169,3 +169,73 @@ Click here to read:
     assert matrix is not None
     assert matrix["has_mismatch"] is False
 
+
+def test_parse_official_meta_mime_eml_not_flagged():
+    raw_eml = """Authentication-Results: mx.google.com;
+       dkim=pass header.i=@email.meta.com header.s=s2048-2022-q3 header.b=eHpeU4oa;
+       spf=pass (google.com: domain of noreply@email.meta.com designates 69.171.232.142 as permitted sender) smtp.mailfrom=noreply@email.meta.com;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=email.meta.com
+From: "Meta" <noreply@email.meta.com>
+Reply-To: noreply <noreply@account.meta.com>
+Subject: We updated you to a Meta Account on Facebook
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/html; charset="UTF-8"
+
+<html><body>
+<p>Your Meta Account is here. Use a passkey instead of a password and unlock convenient login across Meta apps.</p>
+<a href=3D"https://www.meta.com/account/?utm_medium=3Demail">Discover Meta Accounts</a>
+<a href=3D"https://www.meta.com/help/">Meta Help Centre</a>
+</body></html>
+"""
+    parsed = parse_email_content(raw_eml)
+    assert parsed["from_reply_mismatch"] == 0
+    assert parsed["suspicious_sender_domain"] == 0
+    assert parsed["auth_verification"]["all_passed"] is True
+    assert parsed["is_officially_authenticated"] is True
+    assert parsed["primary_text_verdict"] == "LEGITIMATE SAFE"
+    assert parsed["urgency_and_panic_metric"]["panic_score"] == 0
+    assert parsed["extracted_urls"] == [
+        "https://www.meta.com/account/?utm_medium=email",
+        "https://www.meta.com/help/"
+    ]
+
+
+def test_parse_authenticated_linkedin_job_alert_not_flagged():
+    raw_eml = """Authentication-Results: mx.google.com;
+       dkim=pass header.i=@linkedin.com header.s=d2048-202308-00 header.b=abc;
+       spf=pass smtp.mailfrom=bounce@bounce.linkedin.com;
+       dmarc=pass header.from=linkedin.com
+From: LinkedIn <jobs-noreply@linkedin.com>
+Subject: New jobs similar to Java Backend developer at CGI
+MIME-Version: 1.0
+Content-Type: text/html; charset="UTF-8"
+
+<html><body>
+<a href="https://www.linkedin.com/comm/jobs/view/4460986436/">Software Engineer - Java, Spring Boot and Microservices Apple · Bengaluru</a>
+<a href="https://www.linkedin.com/comm/jobs/view/4474282316/">Java SpringBoot Developer Infosys · Bengaluru East</a>
+</body></html>
+"""
+    parsed = parse_email_content(raw_eml)
+    assert parsed["suspicious_sender_domain"] == 0
+    assert parsed["is_officially_authenticated"] is True
+    assert parsed["has_deceptive_link"] is False
+    assert parsed["link_mismatch_matrix"]["has_mismatch"] is False
+
+
+def test_parse_unauthenticated_linkedin_spoof_still_flagged():
+    raw_eml = """From: jobs-noreply@linkedin-alerts-verify.xyz
+Subject: Apple Security Alert
+MIME-Version: 1.0
+Content-Type: text/html; charset="UTF-8"
+
+<html><body>
+<a href="https://www.linkedin.com/comm/jobs/view/123/">Apple Account Verification</a>
+</body></html>
+"""
+    parsed = parse_email_content(raw_eml)
+    assert parsed["is_officially_authenticated"] is False
+    assert parsed["suspicious_sender_domain"] == 1
+    assert parsed["has_deceptive_link"] is True
+
+

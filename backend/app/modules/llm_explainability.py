@@ -193,6 +193,7 @@ CRITICAL EVALUATION & EXPLAINABLE AI TRANSLATION DIRECTIVES:
 7. Official Domain & Legitimate Brand Protection: If the target domain is an official property of a recognized brand with long domain age and zero threat flags, confirm it as authentic and refute any false positive brand spoofing suspicion.
 8. Email Synthesis: If analyzing an email, explicitly detail the text urgency/credential solicitation keywords, sender domain allowlist verification status, and embedded link inspection logs.
 9. Link-to-Text Mismatch / Critical Deceptive Link Directive: If an anchor text mismatch is reported in Prong 4 (e.g. visible text displays 'paypal.com' or 'microsoft.com' but hidden href points to a different target domain), explicitly highlight this identity spoofing deception in the breakdown as conclusive evidence of a deceptive credential harvesting trap.
+10. STRICT VERDICT CONSISTENCY: Your "threat_level", "recommended_action", and "executive_summary" MUST strictly agree with the final Stacking Ensemble Verdict ({verdict}). Never output "CLEAN / LEGITIMATE" or "SAFE TO PROCEED" when Verdict is PHISHING/MALWARE, and never output "BLOCK" or "CRITICAL THREAT" when Verdict is SAFE/Legitimate.
 
 Respond ONLY in valid, parseable JSON format with this exact key structure:
 {{
@@ -243,6 +244,19 @@ Respond ONLY in valid, parseable JSON format with this exact key structure:
             recommended_act = res.get("recommended_action", "REVIEW")
             threat_lvl = res.get("threat_level", "HIGH RISK")
 
+            # Enforce strict UI consistency between backend verdict and LLM action/threat badges
+            verdict_upper = str(verdict or "").upper()
+            if verdict_upper in ("PHISHING", "MALWARE"):
+                if threat_lvl in ("CLEAN / LEGITIMATE", "LOW RISK"):
+                    threat_lvl = "CRITICAL THREAT" if confidence >= 0.85 else "HIGH RISK"
+                if recommended_act == "SAFE TO PROCEED":
+                    recommended_act = "BLOCK" if confidence >= 0.70 else "REVIEW"
+            elif verdict_upper in ("SAFE", "LEGITIMATE", "LEGITIMATE SAFE"):
+                if threat_lvl in ("CRITICAL THREAT", "HIGH RISK", "MODERATE DECEPTION"):
+                    threat_lvl = "CLEAN / LEGITIMATE"
+                if recommended_act == "BLOCK":
+                    recommended_act = "SAFE TO PROCEED"
+
             return {
                 "engine": f"Groq LLM ({used_model})",
                 "executive_summary": exec_summary,
@@ -256,17 +270,28 @@ Respond ONLY in valid, parseable JSON format with this exact key structure:
             print(f"Groq API call error: {e}")
 
     # Deterministic Rule-Based Fallback Synthesizer
-    is_malicious = verdict in ["PHISHING", "MALWARE"] or confidence >= 0.80 or vt_status.get("is_flagged") or phishtank_is_flagged
-    action = "BLOCK" if is_malicious else ("REVIEW" if (verdict == "SPAM" or confidence >= 0.50) else "SAFE TO PROCEED")
-    
-    if (confidence >= 0.90 and is_malicious) or phishtank_is_flagged:
-        threat_level = "CRITICAL THREAT"
-    elif is_malicious:
-        threat_level = "HIGH RISK"
-    elif verdict == "SPAM":
-        threat_level = "MODERATE DECEPTION"
-    else:
+    verdict_upper = (verdict or "").upper()
+    is_safe_verdict = (
+        verdict_upper in ("SAFE", "LEGITIMATE", "LEGITIMATE SAFE")
+        and not vt_status.get("is_flagged")
+        and not phishtank_is_flagged
+    )
+    if is_safe_verdict:
+        is_malicious = False
+        action = "SAFE TO PROCEED"
         threat_level = "CLEAN / LEGITIMATE"
+    else:
+        is_malicious = verdict_upper in ["PHISHING", "MALWARE"] or confidence >= 0.80 or vt_status.get("is_flagged") or phishtank_is_flagged
+        action = "BLOCK" if is_malicious else ("REVIEW" if (verdict_upper == "SPAM" or confidence >= 0.50) else "SAFE TO PROCEED")
+
+        if (confidence >= 0.90 and is_malicious) or phishtank_is_flagged:
+            threat_level = "CRITICAL THREAT"
+        elif is_malicious:
+            threat_level = "HIGH RISK"
+        elif verdict_upper == "SPAM":
+            threat_level = "MODERATE DECEPTION"
+        else:
+            threat_level = "CLEAN / LEGITIMATE"
 
     # Executive Summary Synthesis
     if target_type in ["Email", "Email Message"] or email_telemetry:

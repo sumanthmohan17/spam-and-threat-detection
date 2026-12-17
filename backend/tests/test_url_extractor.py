@@ -51,3 +51,23 @@ def test_subdomain_brand_nesting():
     assert feats["is_high_risk_tld"] == 1
     assert feats["is_official_domain"] is False
 
+
+def test_enriched_lexical_url_features_and_free_host():
+    free_host_phish = "https://service-mitld-8841.firebaseapp.com/login?token=abc"
+    feats = extract_url_features(free_host_phish)
+    assert feats["is_free_host"] == 1
+    assert feats["digit_count"] >= 4
+    assert feats["digit_ratio"] > 0.0
+    assert feats["letter_ratio"] > 0.0
+    assert feats["domain_entropy"] > 2.5
+    assert feats["query_length"] == len("token=abc")
+    assert feats["tld_length"] == len("com")
+    assert feats["has_www"] == 0
+
+    legit_www = "https://www.google.com/search?q=phishing"
+    feats_legit = extract_url_features(legit_www)
+    assert feats_legit["has_www"] == 1
+    assert feats_legit["is_free_host"] == 0
+    assert feats_legit["is_high_authority"] is True
+
+

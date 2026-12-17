@@ -1,87 +1,31 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Shield, Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, KeyRound, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { Card, CardBody, Button, Input, Chip, Switch } from './heroui';
 import { DotPattern, BorderBeam } from './magicui';
-import { sendAuthOtp, verifyAuthOtp } from '../services/api';
+import { loginUser, registerUser, verifyRegistration, resendRegistrationVerification } from '../services/api';
 
 export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) {
-  // Step 1: Credentials
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // Step state: 'credentials' | 'otp'
+  // 'credentials' | 'verify-email'
   const [step, setStep] = useState('credentials');
-
-  // Step 2: OTP State
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState(60);
   const [isResending, setIsResending] = useState(false);
-  const [otpInfoMsg, setOtpInfoMsg] = useState('');
-  const [desktopToast, setDesktopToast] = useState(null); // { title, code, visible }
+  const [infoMsg, setInfoMsg] = useState('');
 
-  // General Status
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-
-  // Refs for 6 OTP input elements
   const digitInputRefs = useRef([]);
 
-  // Auto request notification permission on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      if (Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
-      }
-    }
-  }, []);
-
-  const triggerDesktopPushNotification = (code) => {
-    // 1. Show high-priority desktop toast in the viewport
-    setDesktopToast({
-      title: 'Shield 2FA Security Token Dispatched',
-      code: code,
-      visible: true,
-    });
-
-    // Auto-dismiss after 18 seconds
-    setTimeout(() => {
-      setDesktopToast((prev) => (prev ? { ...prev, visible: false } : null));
-    }, 18000);
-
-    // 2. Trigger native OS / browser notification if supported & permitted
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      if (Notification.permission === 'granted') {
-        try {
-          new Notification('Threat Defense 2FA Verification', {
-            body: `Your Security Passcode is: ${code}\nValid for 5 minutes.`,
-            icon: '/favicon.ico',
-          });
-        } catch (e) {
-          console.warn('Native notification error:', e);
-        }
-      } else if (Notification.permission === 'default') {
-        Notification.requestPermission().then((perm) => {
-          if (perm === 'granted') {
-            try {
-              new Notification('Threat Defense 2FA Verification', {
-                body: `Your Security Passcode is: ${code}\nValid for 5 minutes.`,
-                icon: '/favicon.ico',
-              });
-            } catch (e) {}
-          }
-        });
-      }
-    }
-  };
-
-  // Countdown timer for OTP Resend
   useEffect(() => {
     let timer = null;
-    if (step === 'otp' && countdown > 0) {
+    if (step === 'verify-email' && countdown > 0) {
       timer = setInterval(() => {
         setCountdown((prev) => prev - 1);
       }, 1000);
@@ -91,21 +35,18 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
     };
   }, [step, countdown]);
 
-  // Focus first OTP input when step changes to 'otp'
   useEffect(() => {
-    if (step === 'otp') {
+    if (step === 'verify-email') {
       setTimeout(() => {
-        if (digitInputRefs.current[0]) {
-          digitInputRefs.current[0].focus();
-        }
-      }, 200);
+        digitInputRefs.current[0]?.focus();
+      }, 150);
     }
   }, [step]);
 
-  // Handle Credentials Submit -> Request Live OTP
   const handleCredentialsSubmit = async (e) => {
     if (e) e.preventDefault();
     setErrorMsg('');
+    setInfoMsg('');
     const typedEmailValue = userId.trim();
 
     if (!typedEmailValue) {
@@ -120,65 +61,45 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
     }
 
     if (!password || password.length < 6) {
-      setErrorMsg('Passcode must contain at least 6 characters.');
+      setErrorMsg('Password must contain at least 6 characters.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const response = await sendAuthOtp(typedEmailValue);
-      if (response && response.success) {
-        setStep('otp');
+      const authRes = isSignUp
+        ? await registerUser(typedEmailValue, password, rememberMe)
+        : await loginUser(typedEmailValue, password, rememberMe);
+
+      if (authRes && authRes.requires_verification) {
+        setStep('verify-email');
         setOtpDigits(['', '', '', '', '', '']);
         setCountdown(60);
-        setOtpInfoMsg(`2FA passcode dispatched for ${typedEmailValue}. Check your notification.`);
+        setInfoMsg(authRes.message || `Verification code sent to ${typedEmailValue}. Check your inbox.`);
+        return;
+      }
 
-        if (response.notification_otp) {
-          triggerDesktopPushNotification(response.notification_otp);
+      if (authRes && authRes.success && authRes.auth_token) {
+        if (onLogin) {
+          onLogin({
+            email: authRes.email || typedEmailValue,
+            role: authRes.role || 'Security Analyst',
+            token: authRes.auth_token,
+            rememberMe,
+          });
         }
       } else {
-        setErrorMsg(response?.message || 'Failed to dispatch security code.');
+        setErrorMsg(authRes?.message || 'Authentication failed.');
       }
     } catch (err) {
-      console.error('OTP Send error:', err);
       const detail = err.response?.data?.detail || err.response?.data?.message || err.message;
-      setErrorMsg(`Could not generate verification token: ${detail}`);
+      setErrorMsg(detail || 'Authentication request failed.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Handle Resend OTP Code
-  const handleResendOtp = async () => {
-    if (countdown > 0 || isResending) return;
-    setIsResending(true);
-    setErrorMsg('');
-    try {
-      const response = await sendAuthOtp(userId.trim());
-      if (response && response.success) {
-        setCountdown(60);
-        setOtpDigits(['', '', '', '', '', '']);
-        setOtpInfoMsg(`A new 2FA passcode has been dispatched.`);
-        if (response.notification_otp) {
-          triggerDesktopPushNotification(response.notification_otp);
-        }
-        if (digitInputRefs.current[0]) {
-          digitInputRefs.current[0].focus();
-        }
-      } else {
-        setErrorMsg(response?.message || 'Could not resend OTP.');
-      }
-    } catch (err) {
-      const detail = err.response?.data?.detail || err.response?.data?.message || err.message;
-      setErrorMsg(`Error resending verification code: ${detail}`);
-    } finally {
-      setIsResending(false);
-    }
-  };
-
-  // Handle Individual OTP Digit Input
   const handleOtpDigitChange = (index, value) => {
-    // Only accept numbers
     const cleanVal = value.replace(/[^0-9]/g, '');
     if (!cleanVal && value !== '') return;
 
@@ -187,59 +108,75 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
     setOtpDigits(newDigits);
     setErrorMsg('');
 
-    // Advance focus if character entered
     if (cleanVal && index < 5) {
       digitInputRefs.current[index + 1]?.focus();
     }
   };
 
-  // Handle KeyDown (Backspace to go back)
   const handleOtpKeyDown = (index, e) => {
     if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
       digitInputRefs.current[index - 1]?.focus();
     }
   };
 
-  // Handle Paste of full 6-digit code
   const handleOtpPaste = (e) => {
     e.preventDefault();
     const pastedData = e.clipboardData.getData('text').trim().replace(/[^0-9]/g, '');
     if (pastedData.length >= 6) {
-      const newDigits = pastedData.slice(0, 6).split('');
-      setOtpDigits(newDigits);
+      setOtpDigits(pastedData.slice(0, 6).split(''));
       digitInputRefs.current[5]?.focus();
     }
   };
 
-  // Handle OTP Verify & Sign In
-  const handleOtpSubmit = async (e) => {
+  const handleResendCode = async () => {
+    if (countdown > 0 || isResending) return;
+    setIsResending(true);
+    setErrorMsg('');
+    try {
+      const res = await resendRegistrationVerification(userId.trim());
+      if (res && res.success) {
+        setCountdown(60);
+        setOtpDigits(['', '', '', '', '', '']);
+        setInfoMsg(res.message || `A new verification code has been sent to ${userId.trim()}.`);
+        digitInputRefs.current[0]?.focus();
+      } else {
+        setErrorMsg(res?.message || 'Could not resend verification code.');
+      }
+    } catch (err) {
+      const detail = err.response?.data?.detail || err.response?.data?.message || err.message;
+      setErrorMsg(detail || 'Failed to resend verification code.');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const handleVerifySubmit = async (e) => {
     if (e) e.preventDefault();
-    const fullOtp = otpDigits.join('');
-    if (fullOtp.length < 6) {
+    const fullCode = otpDigits.join('');
+    if (fullCode.length < 6) {
       setErrorMsg('Please enter the full 6-digit verification code.');
       return;
     }
 
     setIsSubmitting(true);
     setErrorMsg('');
-
     try {
-      const verifyRes = await verifyAuthOtp(userId.trim(), fullOtp);
-      if (verifyRes && verifyRes.success) {
+      const res = await verifyRegistration(userId.trim(), fullCode);
+      if (res && res.success && res.auth_token) {
         if (onLogin) {
           onLogin({
-            email: userId.trim(),
-            role: verifyRes.role || 'Security Analyst',
-            token: verifyRes.auth_token,
+            email: res.email || userId.trim(),
+            role: res.role || 'Security Analyst',
+            token: res.auth_token,
             rememberMe,
           });
         }
       } else {
-        setErrorMsg(verifyRes?.message || 'Invalid or expired verification code.');
+        setErrorMsg(res?.message || 'Invalid or expired verification code.');
       }
     } catch (err) {
       const detail = err.response?.data?.detail || err.response?.data?.message || err.message;
-      setErrorMsg(`Verification failed: ${detail}`);
+      setErrorMsg(detail || 'Email verification failed.');
     } finally {
       setIsSubmitting(false);
     }
@@ -312,72 +249,7 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
         )}
       </header>
 
-      {/* ── Native OS / Desktop Notification Toast (Option 2) ── */}
-      <AnimatePresence>
-        {desktopToast && desktopToast.visible && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-            className="fixed top-5 right-5 z-50 max-w-sm w-full p-4 rounded-2xl shadow-2xl border backdrop-blur-xl"
-            style={{
-              background: isDark ? 'rgba(15, 23, 42, 0.96)' : 'rgba(255, 255, 255, 0.97)',
-              borderColor: isDark ? 'rgba(99, 102, 241, 0.4)' : 'rgba(99, 102, 241, 0.3)',
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.35), 0 0 20px rgba(99, 102, 241, 0.25)',
-            }}
-          >
-            <div className="flex items-start gap-3">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                style={{
-                  background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-                  color: '#fff',
-                }}
-              >
-                <KeyRound size={20} />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold tracking-tight text-slate-900 dark:text-white">
-                    Threat Defense 2FA Token
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={() => setDesktopToast(null)}
-                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold ml-2 cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Desktop notification passcode for <span className="font-semibold text-slate-700 dark:text-slate-300">{userId}</span>:
-                </p>
-                <div className="mt-2 flex items-center justify-between bg-indigo-50 dark:bg-indigo-950/50 px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800">
-                  <span className="font-mono text-base font-extrabold tracking-widest text-indigo-600 dark:text-indigo-400">
-                    {desktopToast.code}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(desktopToast.code);
-                      setOtpDigits(desktopToast.code.split(''));
-                    }}
-                    className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                  >
-                    Copy &amp; Fill
-                  </button>
-                </div>
-                <span className="text-[9.5px] text-slate-400 mt-1 block">
-                  Valid for 5 minutes · Zero-Trust Verified
-                </span>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Center Login / 2FA Box ── */}
+      {/* ── Center Login / Register Box ── */}
       <main className="w-full flex-1 flex items-center justify-center px-4 py-6 z-10">
         <motion.div
           initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -409,15 +281,15 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                   style={{
                     width: 54,
                     height: 54,
-                    color: step === 'otp' ? '#10b981' : '#6366f1',
+                    color: step === 'verify-email' ? '#10b981' : '#6366f1',
                     borderRadius: '18px',
                     background: isDark
-                      ? step === 'otp' ? 'linear-gradient(135deg, #064e3b 0%, #065f46 100%)' : 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)'
-                      : step === 'otp' ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)' : 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)',
-                    boxShadow: step === 'otp' ? '0 6px 16px rgba(16, 185, 129, 0.2)' : '0 6px 16px rgba(99, 102, 241, 0.18)',
+                      ? step === 'verify-email' ? 'linear-gradient(135deg, #064e3b 0%, #065f46 100%)' : 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)'
+                      : step === 'verify-email' ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)' : 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)',
+                    boxShadow: step === 'verify-email' ? '0 6px 16px rgba(16, 185, 129, 0.2)' : '0 6px 16px rgba(99, 102, 241, 0.18)',
                   }}
                 >
-                  {step === 'otp' ? (
+                  {step === 'verify-email' ? (
                     <KeyRound size={28} strokeWidth={2.4} />
                   ) : (
                     <Shield size={28} strokeWidth={2.4} />
@@ -435,17 +307,17 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                       lineHeight: 1.15,
                     }}
                   >
-                    {step === 'otp' ? 'Two-Factor Authentication' : 'Phishing & Spam Defense'}
+                    {step === 'verify-email' ? 'Verify Your Email' : 'Phishing & Spam Defense'}
                   </h1>
                   <p
                     className="text-slate-500 dark:text-slate-400"
                     style={{ fontSize: '11px', color: 'var(--neo-text-muted)', marginTop: 3, fontWeight: 500 }}
                   >
-                    {step === 'otp'
-                      ? `Enter the 6-digit code sent to ${userId}`
+                    {step === 'verify-email'
+                      ? `Enter the 6-digit verification code sent to ${userId}`
                       : isSignUp
-                      ? 'Create Operator Account'
-                      : 'Authenticate to Access Threat Command Center'}
+                      ? 'Create Operator Account (Email Verification Required)'
+                      : 'Sign In to Access Threat Command Center'}
                   </p>
                 </div>
               </div>
@@ -458,10 +330,9 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                 </div>
               )}
 
-              {/* STEP 1: CREDENTIALS VIEW */}
+              {/* STEP 1: EMAIL + PASSWORD FORM */}
               {step === 'credentials' && (
                 <form onSubmit={handleCredentialsSubmit} className="flex flex-col gap-3.5 pt-1">
-                  {/* User ID / Email Input */}
                   <Input
                     label="Analyst Identity / Email"
                     type="email"
@@ -478,9 +349,8 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                     autoFocus
                   />
 
-                  {/* Password Input */}
                   <Input
-                    label="Passcode Key"
+                    label="Password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => {
@@ -501,10 +371,9 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                     }
                     size="md"
                     radius="lg"
-                    autoComplete="current-password"
+                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
                   />
 
-                  {/* Options Row: Remember Device & Assistance */}
                   <div className="flex items-center justify-between text-xs px-0.5 pt-0.5">
                     <label className="flex items-center gap-2 cursor-pointer select-none text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300">
                       <input
@@ -515,19 +384,8 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                       />
                       <span className="text-[11px] font-medium">Keep workstation session active</span>
                     </label>
-                    <a
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        alert('Contact your security operations administrator for credential resets.');
-                      }}
-                      className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-                    >
-                      Need Help?
-                    </a>
                   </div>
 
-                  {/* Primary Action Button */}
                   <Button
                     type="submit"
                     color="primary"
@@ -545,16 +403,22 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                       letterSpacing: '0.02em',
                     }}
                   >
-                    {isSubmitting ? 'Requesting Security Token...' : 'Continue to 2FA Verification'}
+                    {isSubmitting
+                      ? isSignUp
+                        ? 'Sending Verification Email...'
+                        : 'Signing In...'
+                      : isSignUp
+                      ? 'Send Verification Code'
+                      : 'Sign In'}
                   </Button>
 
-                  {/* Secondary Toggle: Sign In vs Sign Up */}
                   <div className="flex items-center justify-center pt-0.5">
                     <button
                       type="button"
                       onClick={() => {
                         setIsSignUp(!isSignUp);
                         setErrorMsg('');
+                        setInfoMsg('');
                       }}
                       className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                       style={{ fontFamily: "'Nunito', sans-serif" }}
@@ -579,21 +443,19 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                 </form>
               )}
 
-              {/* STEP 2: 2FA OTP VERIFICATION VIEW */}
-              {step === 'otp' && (
-                <form onSubmit={handleOtpSubmit} className="flex flex-col gap-4 pt-1">
-                  {/* Status Banner */}
-                  {otpInfoMsg && (
+              {/* STEP 2: SIGN-UP EMAIL VERIFICATION VIEW */}
+              {step === 'verify-email' && (
+                <form onSubmit={handleVerifySubmit} className="flex flex-col gap-4 pt-1">
+                  {infoMsg && (
                     <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-300 text-xs font-medium flex items-center gap-2">
                       <CheckCircle2 size={15} className="shrink-0 text-indigo-500" />
-                      <span className="text-[11.5px] leading-tight">{otpInfoMsg}</span>
+                      <span className="text-[11.5px] leading-tight">{infoMsg}</span>
                     </div>
                   )}
 
-                  {/* 6 Digit Input Group */}
                   <div className="flex flex-col items-center gap-2">
                     <label className="text-[11px] font-semibold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
-                      Security Code
+                      Email Verification Code
                     </label>
                     <div className="flex items-center justify-center gap-2 w-full" onPaste={handleOtpPaste}>
                       {otpDigits.map((digit, idx) => (
@@ -623,12 +485,11 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                     </div>
                   </div>
 
-                  {/* Resend Code & Timer Row */}
                   <div className="flex items-center justify-between text-xs px-1">
                     <button
                       type="button"
                       disabled={countdown > 0 || isResending}
-                      onClick={handleResendOtp}
+                      onClick={handleResendCode}
                       className={`flex items-center gap-1.5 text-[11px] font-semibold transition-colors ${
                         countdown > 0 || isResending
                           ? 'text-slate-400 dark:text-slate-600 cursor-not-allowed'
@@ -644,15 +505,15 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                       onClick={() => {
                         setStep('credentials');
                         setErrorMsg('');
+                        setInfoMsg('');
                       }}
-                      className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                      className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                     >
                       <ArrowLeft size={12} />
                       Change Email
                     </button>
                   </div>
 
-                  {/* Submit OTP Button */}
                   <Button
                     type="submit"
                     color="primary"
@@ -670,7 +531,7 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                       letterSpacing: '0.02em',
                     }}
                   >
-                    {isSubmitting ? 'Verifying 2FA Code...' : 'Verify & Access Console'}
+                    {isSubmitting ? 'Verifying Email...' : 'Verify & Create Account'}
                   </Button>
                 </form>
               )}
@@ -683,7 +544,7 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                 <div className="flex items-center gap-1.5">
                   <Lock size={12} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                   <span style={{ fontSize: '10.5px', color: 'var(--neo-text-muted)', fontWeight: 600 }}>
-                    256-bit TLS Session Guard
+                    PBKDF2 Encrypted Credentials
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -696,7 +557,7 @@ export default function LoginGateway({ onLogin, isDark = false, onToggleDark }) 
                       fontWeight: 800,
                     }}
                   >
-                    ZERO TRUST 2FA ACTIVE
+                    SESSION GUARD ACTIVE
                   </span>
                 </div>
               </div>
