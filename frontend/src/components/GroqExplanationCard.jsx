@@ -87,7 +87,7 @@ export default function GroqExplanationCard({ explanation }) {
               Groq AI Threat Reasoning
             </h4>
             <p style={{ fontSize: '12px', color: '#626983', marginTop: 2, fontWeight: 500 }}>
-              {explanation.engine || 'Llama-3.3-70b'} · Cybersecurity Synthesis
+              Cybersecurity Synthesis
             </p>
           </div>
         </div>
